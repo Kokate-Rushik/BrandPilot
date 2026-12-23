@@ -3,30 +3,6 @@ import CustomerPortal from './components/CustomerPortal.jsx';
 import InternalOpsPortal from './components/InternalOpsPortal.jsx';
 import AdminPortal from './components/AdminPortal.jsx';
 
-const DEMO_ACCOUNTS = [
-  {
-    label: 'Business Customer',
-    subtitle: 'Acme Roasters Co. · Marketplace & Campaigns',
-    icon: 'storefront',
-    email: 'customer@acme-demo.example',
-    role: 'business_customer'
-  },
-  {
-    label: 'Internal Team',
-    subtitle: 'Fulfillment Ops · Order Queue & Deliverables',
-    icon: 'assignment_turned_in',
-    email: 'team@brandpilot-demo.example',
-    role: 'internal_team'
-  },
-  {
-    label: 'Platform Admin',
-    subtitle: 'View Switcher · White-Label Branding & Catalogue',
-    icon: 'tune',
-    email: 'admin@brandpilot-demo.example',
-    role: 'platform_admin'
-  }
-];
-
 function BrandMark({ brand }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -116,22 +92,6 @@ export default function App() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(data.error || 'Authentication failed.');
-      return;
-    }
-    setUser(data.user);
-    setCsrfToken(data.csrfToken);
-  }
-
-  async function quickDemoLogin(demoEmail) {
-    setError('');
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: demoEmail, password: 'DemoUser123!' })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.error || 'Quick login failed.');
       return;
     }
     setUser(data.user);
@@ -305,41 +265,6 @@ export default function App() {
                 </button>
               </div>
             </form>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Quick-Login
-              </span>
-              <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>One-click workspace access</span>
-                <code className="font-mono" style={{ fontSize: 12, background: 'var(--surface-subtle)', padding: '2px 8px', borderRadius: 6, border: '1px solid var(--border)' }}>
-                  password: DemoUser123!
-                </code>
-              </div>
-
-              {DEMO_ACCOUNTS.map(acc => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  className="demo-role-btn"
-                  onClick={() => quickDemoLogin(acc.email)}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <span className="material-symbols-outlined" style={{ color: 'var(--brand-primary)' }}>{acc.icon}</span>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: 13 }}>{acc.label}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{acc.subtitle}</div>
-                    </div>
-                  </div>
-                  <span className="material-symbols-outlined" style={{ color: 'var(--brand-primary)' }}>arrow_forward</span>
-                </button>
-              ))}
-            </div>
           </section>
         </main>
       </div>
