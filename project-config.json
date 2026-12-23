@@ -1,0 +1,423 @@
+{
+  "metadata": {
+    "projectName": "BrandPilot",
+    "tagline": "One Platform to Manage, Launch and Track Your Marketing.",
+    "productType": "Social Media Marketing & Campaign Management Platform",
+    "planningVersion": "1.0",
+    "createdAt": "2026-12-22T11:57:50.173Z",
+    "lastSavedAt": "2026-12-22T12:29:57.296Z",
+    "savedVia": "local-helper-server"
+  },
+  "activeSection": "review",
+  "hiddenSections": [],
+  "answers": {
+    "gateStatus": "CONDITIONAL GO",
+    "primaryPersona": "SMB Marketing Owner / Client + Agency Internal Fulfillment Team",
+    "demoStrategy": "local-first-with-recorded-video",
+    "brandNeutralityMode": "single-brand-configurable",
+    "brandPlaceholderName": "BrandPilot",
+    "brandPrimaryColor": "#A6533D",
+    "enableMultiTenancy": "no",
+    "rolesSelected": [
+      "business_customer",
+      "internal_team",
+      "platform_admin"
+    ],
+    "deliveryModels": [
+      "self_service",
+      "managed_services",
+      "automated_simulated"
+    ],
+    "paymentMode": "simulated_invoice_checkout",
+    "outsideCatalogueApproved": false,
+    "outsideCatalogueNote": "",
+    "testingStrategy": "milestone_based",
+    "seedDataConfirmed": true,
+    "unresolvedQuestions": ""
+  },
+  "features": [
+    {
+      "id": "F-01",
+      "area": "Customer Dashboard",
+      "name": "Customer Overview & Activity Feed",
+      "scope": "MVP Core",
+      "included": true,
+      "reason": "Demonstrates core customer value immediately upon login."
+    },
+    {
+      "id": "F-02",
+      "area": "Customer Dashboard",
+      "name": "Business Profile & Brand Settings",
+      "scope": "MVP Supporting",
+      "included": true,
+      "reason": "Supports realistic onboarding and brand-neutral customization."
+    },
+    {
+      "id": "F-03",
+      "area": "Services Marketplace",
+      "name": "Service Catalogue (Self-Service vs. Managed)",
+      "scope": "MVP Core",
+      "included": true,
+      "reason": "Core differentiator showing hybrid business model."
+    },
+    {
+      "id": "F-04",
+      "area": "Services Marketplace",
+      "name": "Service Order & Intake Brief Submission",
+      "scope": "MVP Core",
+      "included": true,
+      "reason": "Connects marketplace purchase to internal fulfillment."
+    },
+    {
+      "id": "F-05",
+      "area": "Campaign Management",
+      "name": "Campaign Builder, Target Platform & Schedule",
+      "scope": "MVP Core",
+      "included": true,
+      "reason": "Essential end-to-end customer campaign workflow."
+    },
+    {
+      "id": "F-06",
+      "area": "Campaign Management",
+      "name": "Campaign Status Lifecycle & Deliverables",
+      "scope": "MVP Core",
+      "included": true,
+      "reason": "Shows live tracking from Draft -> Scheduled -> Active -> Completed."
+    },
+    {
+      "id": "F-07",
+      "area": "Payments & Billing",
+      "name": "Simulated Checkout, Invoices & Transaction History",
+      "scope": "MVP Supporting",
+      "included": true,
+      "reason": "Demonstrates billing flow without paid payment gateway credentials."
+    },
+    {
+      "id": "F-08",
+      "area": "Internal Management",
+      "name": "Internal Operations Queue & Order Assignment",
+      "scope": "MVP Core",
+      "included": true,
+      "reason": "Demonstrates how internal team fulfills managed services."
+    },
+    {
+      "id": "F-09",
+      "area": "Internal Management",
+      "name": "Admin Service & Branding Configuration",
+      "scope": "MVP Supporting",
+      "included": true,
+      "reason": "Enables white-label branding and service pricing updates without code edits."
+    },
+    {
+      "id": "F-10",
+      "area": "Analytics & Reporting",
+      "name": "Sample Campaign Performance & Engagement Charts",
+      "scope": "MVP Supporting",
+      "included": true,
+      "reason": "Clearly labeled sample/simulated metrics for client demonstration."
+    },
+    {
+      "id": "F-11",
+      "area": "Social Integrations",
+      "name": "Simulated Connected Social Accounts Manager",
+      "scope": "MVP Supporting",
+      "included": true,
+      "reason": "Demonstrates account linking UX without live OAuth app review."
+    },
+    {
+      "id": "F-12",
+      "area": "Social Integrations",
+      "name": "Live OAuth Publishing (Meta, LinkedIn, YouTube, etc.)",
+      "scope": "Post-MVP",
+      "included": false,
+      "reason": "Requires platform app review, business verification, and OAuth secrets."
+    },
+    {
+      "id": "F-13",
+      "area": "Payments & Billing",
+      "name": "Live Payment Gateway (Stripe/Razorpay) & Refunds",
+      "scope": "Post-MVP",
+      "included": false,
+      "reason": "Requires merchant account, KYC, and production webhooks."
+    },
+    {
+      "id": "F-14",
+      "area": "Architecture",
+      "name": "Multi-Tenant Agency Sub-Portals & Custom Domains",
+      "scope": "Future Enhancements",
+      "included": false,
+      "reason": "Premature complexity; single-brand configurable architecture suffices for MVP."
+    }
+  ],
+  "integrations": [
+    {
+      "platform": "Facebook Pages",
+      "mvpStatus": "Simulated",
+      "apiNote": "Meta Graph API requires App Review & Business Verification for pages_manage_posts."
+    },
+    {
+      "platform": "Instagram Business",
+      "mvpStatus": "Simulated",
+      "apiNote": "Instagram Graph API requires linked FB Page & Meta App Review."
+    },
+    {
+      "platform": "WhatsApp Business",
+      "mvpStatus": "Planned",
+      "apiNote": "WhatsApp Cloud API requires Meta Business verification & template approval."
+    },
+    {
+      "platform": "LinkedIn",
+      "mvpStatus": "Simulated",
+      "apiNote": "LinkedIn Marketing/Share API requires partner approval for org/ad endpoints."
+    },
+    {
+      "platform": "YouTube",
+      "mvpStatus": "Planned",
+      "apiNote": "YouTube Data API v3 requires Google OAuth verification for public uploads."
+    },
+    {
+      "platform": "X (Twitter)",
+      "mvpStatus": "Planned",
+      "apiNote": "X API free tier is severely write-limited; paid tiers violate zero-budget policy."
+    },
+    {
+      "platform": "Pinterest",
+      "mvpStatus": "Planned",
+      "apiNote": "Pinterest API v5 requires app approval for production pin publishing."
+    },
+    {
+      "platform": "TikTok",
+      "mvpStatus": "Planned",
+      "apiNote": "TikTok Content Posting API requires app review & audit."
+    },
+    {
+      "platform": "Payments & Invoicing",
+      "mvpStatus": "Simulated",
+      "apiNote": "MVP uses local simulated checkout + generated invoices; real gateway is Post-MVP."
+    }
+  ],
+  "architecture": {
+    "frontend": "React.js",
+    "backend": "Node.js",
+    "database": "sqlite",
+    "storage": "local_fs",
+    "hosting": "localhost_demo",
+    "authMethod": "session_cookie",
+    "passwordHash": "bcrypt",
+    "rbac": true,
+    "csrfProtection": true,
+    "socialLoginMfa": false
+  },
+  "decisions": [
+    {
+      "id": "PRE-001",
+      "description": "Proceed as CONDITIONAL GO with simulated external APIs for MVP",
+      "category": "Pre-Planning",
+      "source": "AG Recommendation",
+      "mode": "Strict",
+      "classification": "User-Approved Decision",
+      "status": "Approved",
+      "reason": "Social & payment APIs require app review/merchant accounts; MVP can demonstrate end-to-end workflows locally with zero budget.",
+      "alternatives": "NO-GO or live Meta/Stripe integration",
+      "risks": "Clients must understand simulated vs. live integrations.",
+      "history": [
+        {
+          "at": "2026-12-22T12:20:58.500Z",
+          "previousValue": "User-Approved Decision (Approved) — Proceed as CONDITIONAL GO with simulated external APIs for MVP",
+          "newValue": "User-Approved Decision (Approved)",
+          "reason": "Marked Approved",
+          "source": "User via Dashboard"
+        }
+      ]
+    },
+    {
+      "id": "BRD-001",
+      "description": "Centralized brand.config.json + neutral placeholder branding (no multi-tenancy in MVP)",
+      "category": "Branding",
+      "source": "AGENTS.md + AG Recommendation",
+      "mode": "Strict",
+      "classification": "User-Approved Decision",
+      "status": "Approved",
+      "reason": "Meets white-label readiness without premature multi-tenant complexity.",
+      "alternatives": "Multi-tenant DB isolation",
+      "risks": "Multi-tenant migration later requires tenant_id scoping.",
+      "history": [
+        {
+          "at": "2026-12-22T12:21:10.525Z",
+          "previousValue": "User-Approved Decision (Approved) — Centralized brand.config.json + neutral placeholder branding (no multi-tenancy in MVP)",
+          "newValue": "User-Approved Decision (Approved)",
+          "reason": "Marked Approved",
+          "source": "User via Dashboard"
+        }
+      ]
+    },
+    {
+      "id": "ROL-001",
+      "description": "Three MVP roles: Business Customer, Internal Team, Platform Administrator",
+      "category": "Users & Roles",
+      "source": "Project Idea + AG Recommendation",
+      "mode": "Flexible",
+      "classification": "User-Approved Decision",
+      "status": "Approved",
+      "reason": "Covers self-service, managed fulfillment, and admin configuration cleanly.",
+      "alternatives": "Single user role or 5+ granular roles",
+      "risks": "May need read-only viewer role post-MVP.",
+      "history": [
+        {
+          "at": "2026-12-22T12:21:17.245Z",
+          "previousValue": "User-Approved Decision (Approved) — Three MVP roles: Business Customer, Internal Team, Platform Administrator",
+          "newValue": "User-Approved Decision (Approved)",
+          "reason": "Marked Approved",
+          "source": "User via Dashboard"
+        }
+      ]
+    },
+    {
+      "id": "MVP-001",
+      "description": "Include Services Marketplace, Campaign Builder, Internal Ops Queue, and Simulated Billing in MVP",
+      "category": "MVP Scope",
+      "source": "AG Recommendation",
+      "mode": "Strict",
+      "classification": "User-Approved Decision",
+      "status": "Approved",
+      "reason": "Demonstrates the full hybrid self-service + managed-service loop.",
+      "alternatives": "Frontend-only static mockup",
+      "risks": "Scope must stay focused on core demo journeys.",
+      "history": [
+        {
+          "at": "2026-12-22T12:21:30.893Z",
+          "previousValue": "User-Approved Decision (Approved) — Include Services Marketplace, Campaign Builder, Internal Ops Queue, and Simulated Billing in MVP",
+          "newValue": "User-Approved Decision (Approved)",
+          "reason": "Marked Approved",
+          "source": "User via Dashboard"
+        }
+      ]
+    },
+    {
+      "id": "INT-001",
+      "description": "Mark all Social Media & Payment integrations as Simulated/Planned in MVP",
+      "category": "Integrations",
+      "source": "AGENTS.md + AG Recommendation",
+      "mode": "Strict",
+      "classification": "User-Approved Decision",
+      "status": "Approved",
+      "reason": "Zero-budget policy and API approval timelines prevent live social/ad-spend integrations in MVP.",
+      "alternatives": "Sandbox OAuth for 1 platform",
+      "risks": "Requires clear UI badges showing Simulated mode.",
+      "history": [
+        {
+          "at": "2026-12-22T12:29:36.450Z",
+          "previousValue": "User-Approved Decision (Approved) — Mark all Social Media & Payment integrations as Simulated/Planned in MVP",
+          "newValue": "User-Approved Decision (Approved)",
+          "reason": "Marked Approved",
+          "source": "User via Dashboard"
+        }
+      ]
+    },
+    {
+      "id": "ARC-001",
+      "description": "Frontend: React.js (Vite) + Backend: Node.js (Express/Fastify) monolith",
+      "category": "Architecture",
+      "source": "AG Recommendation",
+      "mode": "Flexible",
+      "classification": "User-Approved Decision",
+      "status": "Approved",
+      "reason": "Simple, modular, from approved catalogue, zero unnecessary microservices.",
+      "alternatives": "Next.js fullstack or FastAPI + HTML/JS",
+      "risks": "Low.",
+      "history": [
+        {
+          "at": "2026-12-22T12:21:45.357Z",
+          "previousValue": "User-Approved Decision (Approved) — Frontend: React.js (Vite) + Backend: Node.js (Express/Fastify) monolith",
+          "newValue": "User-Approved Decision (Approved)",
+          "reason": "Marked Approved",
+          "source": "User via Dashboard"
+        }
+      ]
+    },
+    {
+      "id": "DB-001",
+      "description": "Database: SQLite (Tier 1 — No Credentials)",
+      "category": "Database",
+      "source": "AG Recommendation",
+      "mode": "Strict",
+      "classification": "User-Approved Decision",
+      "status": "Approved",
+      "reason": "Highest priority in database hierarchy; zero credentials, ACID relational data, immediate local setup.",
+      "alternatives": "Turso, Neon, Supabase, MongoDB Atlas",
+      "risks": "Not persistent on ephemeral free PaaS hosts without a mounted disk.",
+      "history": [
+        {
+          "at": "2026-12-22T12:21:49.845Z",
+          "previousValue": "User-Approved Decision (Approved) — Database: SQLite (Tier 1 — No Credentials)",
+          "newValue": "User-Approved Decision (Approved)",
+          "reason": "Marked Approved",
+          "source": "User via Dashboard"
+        }
+      ]
+    },
+    {
+      "id": "STR-001",
+      "description": "File Storage: Local filesystem + Static demo assets (Tier 1)",
+      "category": "Storage",
+      "source": "AG Recommendation",
+      "mode": "Strict",
+      "classification": "User-Approved Decision",
+      "status": "Approved",
+      "reason": "Zero credentials and simplest setup for local/persistent demos.",
+      "alternatives": "Cloudinary, ImageKit, Supabase Storage",
+      "risks": "Ephemeral PaaS loses local uploads on redeploy.",
+      "history": [
+        {
+          "at": "2026-12-22T12:21:55.197Z",
+          "previousValue": "User-Approved Decision (Approved) — File Storage: Local filesystem + Static demo assets (Tier 1)",
+          "newValue": "User-Approved Decision (Approved)",
+          "reason": "Marked Approved",
+          "source": "User via Dashboard"
+        }
+      ]
+    },
+    {
+      "id": "DEP-001",
+      "description": "Deployment: Localhost live demo + recorded walkthrough (with Render/Netlify optional)",
+      "category": "Deployment",
+      "source": "AG Recommendation",
+      "mode": "Flexible",
+      "classification": "User-Approved Decision",
+      "status": "Approved",
+      "reason": "Guarantees $0 cost and full SQLite/local storage persistence.",
+      "alternatives": "Render + Turso/Neon",
+      "risks": "No public URL unless hosted on a persistent free tier.",
+      "history": [
+        {
+          "at": "2026-12-22T12:22:16.685Z",
+          "previousValue": "User-Approved Decision (Approved) — Deployment: Localhost live demo + recorded walkthrough (with Render/Netlify optional)",
+          "newValue": "User-Approved Decision (Approved)",
+          "reason": "Marked Approved",
+          "source": "User via Dashboard"
+        }
+      ]
+    },
+    {
+      "id": "AUTH-001",
+      "description": "Session-based auth (HTTP-only cookie, 1-2 day TTL, bcrypt, server RBAC, CSRF)",
+      "category": "Security",
+      "source": "demo-project-guidelines + AG Recommendation",
+      "mode": "Strict",
+      "classification": "User-Approved Decision",
+      "status": "Approved",
+      "reason": "Follows Section 9 of demo-project-guidelines; avoids OAuth/MFA complexity.",
+      "alternatives": "JWT or OAuth",
+      "risks": "Low.",
+      "history": [
+        {
+          "at": "2026-12-22T12:21:59.445Z",
+          "previousValue": "User-Approved Decision (Approved) — Session-based auth (HTTP-only cookie, 1-2 day TTL, bcrypt, server RBAC, CSRF)",
+          "newValue": "User-Approved Decision (Approved)",
+          "reason": "Marked Approved",
+          "source": "User via Dashboard"
+        }
+      ]
+    }
+  ]
+}

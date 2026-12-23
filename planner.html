@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrandPilot — Interactive Project Discovery & Configuration Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --purple: #6d28d9;
+      --purple-soft: #f3e8ff;
+      --slate-soft: #f1f5f9;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .brand-header {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .brand-header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .brand-header p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .progress-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 8px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-item button {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-item button:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+    .nav-item button.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+      border-color: #bfdbfe;
+    }
+    .nav-pill {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--slate-soft);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .nav-pill.done {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+    .nav-pill.na {
+      background: var(--slate-soft);
+      color: #94a3b8;
+    }
+
+    .server-status {
+      margin-top: auto;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: #94a3b8;
+    }
+    .status-dot.online { background: #16a34a; }
+    .status-dot.offline { background: #d97706; }
+
+    /* Main Content */
+    .main {
+      padding: 24px 32px 64px;
+      max-width: 1120px;
+      width: 100%;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--surface-alt); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .section-card.hidden-section { display: none; }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-header h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .section-header p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      border: 1px solid transparent;
+    }
+    .alert-info { background: var(--primary-soft); border-color: #bfdbfe; color: #1e3a8a; }
+    .alert-warn { background: var(--warning-soft); border-color: #fde68a; color: #78350f; }
+    .alert-success { background: var(--success-soft); border-color: #bbf7d0; color: #14532d; }
+    .alert-danger { background: var(--danger-soft); border-color: #fecaca; color: #7f1d1d; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .field-group {
+      margin-bottom: 18px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+    }
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .field-help {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .field-consequence {
+      font-size: 12px;
+      color: #334155;
+      background: #ffffff;
+      border-left: 3px solid var(--primary);
+      padding: 6px 10px;
+      margin-top: 8px;
+      border-radius: 0 6px 6px 0;
+    }
+
+    input[type="text"], input[type="email"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #ffffff;
+      color: var(--text);
+    }
+    textarea { min-height: 70px; resize: vertical; }
+
+    .radio-stack, .check-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .option-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .option-row:hover { border-color: #93c5fd; }
+    .option-row input { margin-top: 3px; }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-req { background: var(--purple-soft); color: var(--purple); }
+    .badge-approved { background: var(--success-soft); color: var(--success); }
+    .badge-rec { background: var(--primary-soft); color: var(--primary); }
+    .badge-assump { background: var(--warning-soft); color: var(--warning); }
+    .badge-pending { background: #fef9c3; color: #854d0e; }
+    .badge-rejected { background: var(--danger-soft); color: var(--danger); }
+    .badge-na { background: var(--slate-soft); color: #64748b; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    details {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      margin-bottom: 12px;
+    }
+    summary {
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      background: var(--surface-alt);
+      border-radius: 8px;
+    }
+    details[open] summary {
+      border-bottom: 1px solid var(--border);
+      border-radius: 8px 8px 0 0;
+    }
+    .details-body { padding: 14px; }
+
+    .section-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .kpi-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .kpi-card .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
+    .kpi-card .kpi-value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .main { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-header">
+        <span class="brand-badge">Discovery &amp; Planning</span>
+        <h1>BrandPilot Planner</h1>
+        <p>Interactive configuration, decision register &amp; architecture validation.</p>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-label">
+          <span>Configuration Progress</span>
+          <span id="progressText">0%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <ul class="nav-list" id="navList"></ul>
+
+      <div class="server-status" id="serverStatusBox">
+        <div><span class="status-dot" id="serverDot"></span><strong id="serverStatusTitle">Checking local helper...</strong></div>
+        <div id="serverStatusSub" style="color: var(--text-muted); margin-top: 4px;">Run <code>node planner-server.mjs</code> for direct workspace saving.</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="top-bar">
+        <div>
+          <strong style="font-size: 15px;">BrandPilot — Client-Demonstrable MVP Specification</strong>
+          <div style="font-size: 12px; color: var(--text-muted);">
+            Zero-budget policy • Closed technology catalogue • Brand-neutral &amp; white-label-ready
+          </div>
+        </div>
+        <div class="top-actions">
+          <label class="btn btn-sm" style="cursor: pointer;">
+            Import JSON
+            <input type="file" id="importJsonInput" accept=".json,application/json" style="display: none;" />
+          </label>
+          <button class="btn btn-sm" id="downloadTopBtn" type="button">Download JSON</button>
+          <button class="btn btn-primary btn-sm" id="saveTopBtn" type="button">Save to Workspace</button>
+        </div>
+      </div>
+
+      <div id="globalToast" style="display: none;"></div>
+      <div id="validationBanner"></div>
+      <div id="sectionsContainer"></div>
+    </main>
+  </div>
+
+  <script>
+    const SECTIONS = [
+      { id: 'overview', title: '1. Gate & Overview', optional: false },
+      { id: 'branding', title: '2. Brand Neutrality', optional: false },
+      { id: 'roles', title: '3. Users & Roles', optional: false },
+      { id: 'mvp', title: '4. MVP Scope & Features', optional: false },
+      { id: 'integrations', title: '5. Integrations & Model', optional: false },
+      { id: 'architecture', title: '6. Tech Stack', optional: false },
+      { id: 'storage', title: '7. Database & Storage', optional: false },
+      { id: 'deployment', title: '8. Cloud & Deployment', optional: false },
+      { id: 'security', title: '9. Auth & Security', optional: false },
+      { id: 'operations', title: '10. Testing & Ops', optional: true },
+      { id: 'decisions', title: '11. Decision Register', optional: false },
+      { id: 'review', title: '12. Final Review & Save', optional: false }
+    ];
+
+    const DB_TIERS = [
+      {
+        tier: 'Tier 1 — High Priority: No Credentials',
+        items: [
+          { id: 'sqlite', name: 'SQLite', recommended: true, cost: '$0', limits: 'Local file / single-writer concurrency', persistence: 'Persistent on local disk or mounted volume (ephemeral on free PaaS without disk)', creds: 'None', complexity: 'Very Low', migration: 'Easy export to SQL/Postgres later', compat: 'Node.js, NestJS, FastAPI, Flask' },
+          { id: 'json', name: 'JSON files', recommended: false, cost: '$0', limits: 'No ACID transactions or relational queries', persistence: 'Local disk only', creds: 'None', complexity: 'Minimal', migration: 'Manual script to SQLite/Postgres', compat: 'Any backend' },
+          { id: 'indexeddb', name: 'IndexedDB', recommended: false, cost: '$0', limits: 'Browser-only; data lost if browser cleared; no multi-user sharing', persistence: 'Browser local', creds: 'None', complexity: 'Low', migration: 'Export JSON', compat: 'Frontend-only' },
+          { id: 'opfs', name: 'OPFS', recommended: false, cost: '$0', limits: 'Browser-only origin private filesystem', persistence: 'Browser local', creds: 'None', complexity: 'Moderate', migration: 'Export JSON/SQLite', compat: 'Frontend-only' }
+        ]
+      },
+      {
+        tier: 'Tier 2 — Minimal Configuration',
+        items: [
+          { id: 'pocketbase', name: 'PocketBase', recommended: false, cost: '$0 (self-hosted)', limits: 'Requires persistent host', persistence: 'Persistent on disk', creds: 'Admin setup', complexity: 'Low', migration: 'SQLite-backed', compat: 'Standalone BaaS' },
+          { id: 'firestore', name: 'Firebase Firestore', recommended: false, cost: '$0 Spark tier', limits: '50K reads / 20K writes / 1 GiB storage per day', persistence: 'Cloud managed', creds: 'Firebase project & API keys', complexity: 'Low-Moderate', migration: 'NoSQL export', compat: 'Node/Web' },
+          { id: 'rtdb', name: 'Firebase Realtime Database', recommended: false, cost: '$0 Spark tier', limits: '1 GB stored, 10 GB/month downloaded', persistence: 'Cloud managed', creds: 'Firebase keys', complexity: 'Low-Moderate', migration: 'JSON export', compat: 'Node/Web' },
+          { id: 'pglite', name: 'PGlite', recommended: false, cost: '$0', limits: 'Embedded WASM Postgres; single-process', persistence: 'Local file/IndexedDB', creds: 'None', complexity: 'Low', migration: 'Postgres-compatible', compat: 'Node.js / Browser' },
+          { id: 'turso', name: 'Turso', recommended: false, cost: '$0 Starter', limits: 'Free tier quotas (check current limits before deploy)', persistence: 'Cloud libSQL', creds: 'DB URL + Auth Token', complexity: 'Low', migration: 'SQLite-compatible', compat: 'Node.js / Python' }
+        ]
+      },
+      {
+        tier: 'Tier 3 — Moderate Configuration',
+        items: [
+          { id: 'mongodb', name: 'MongoDB Atlas', recommended: false, cost: '$0 M0 Sandbox', limits: '512 MB storage, shared RAM, pauses on inactivity', persistence: 'Cloud managed', creds: 'Connection string', complexity: 'Moderate', migration: 'mongodump', compat: 'Node/Python' },
+          { id: 'supabase', name: 'Supabase', recommended: false, cost: '$0 Free tier', limits: '500 MB DB, pauses after 7 days inactivity', persistence: 'Cloud Postgres', creds: 'URL + Service/Anon keys', complexity: 'Moderate', migration: 'pg_dump', compat: 'Node/Python/Next' },
+          { id: 'neon', name: 'Neon', recommended: false, cost: '$0 Free tier', limits: '0.5 GB storage, compute hour limits', persistence: 'Cloud Postgres', creds: 'DATABASE_URL', complexity: 'Moderate', migration: 'pg_dump', compat: 'Node/Python' },
+          { id: 'appwrite', name: 'Appwrite', recommended: false, cost: '$0 Free tier', limits: 'Cloud free quotas', persistence: 'Cloud managed', creds: 'Project ID + API key', complexity: 'Moderate', migration: 'Export', compat: 'Web/Node' },
+          { id: 'nhost', name: 'Nhost', recommended: false, cost: '$0 Starter', limits: 'Free tier quotas', persistence: 'Cloud Postgres', creds: 'Subdomain + keys', complexity: 'Moderate', migration: 'pg_dump', compat: 'GraphQL/Web' }
+        ]
+      },
+      {
+        tier: 'Tier 4 — Least Priority: More Configuration',
+        items: [
+          { id: 'self_pg', name: 'Self-hosted PostgreSQL', recommended: false, cost: '$0 local', limits: 'Manual install/ops', persistence: 'Local/VM disk', creds: 'DB user/pass', complexity: 'High', migration: 'pg_dump', compat: 'All backends' },
+          { id: 'prisma_pg', name: 'Prisma + PostgreSQL', recommended: false, cost: '$0 local / DB tier', limits: 'Requires Postgres host', persistence: 'Depends on host', creds: 'DATABASE_URL', complexity: 'High', migration: 'Prisma migrate', compat: 'Node/Nest/Next' },
+          { id: 'rds', name: 'AWS RDS', recommended: false, cost: 'Free tier 12-mo only', limits: 'Expires after 12 months; credit card required', persistence: 'Cloud managed', creds: 'AWS + DB creds', complexity: 'High', migration: 'pg_dump', compat: 'All backends' },
+          { id: 'cloudsql', name: 'Google Cloud SQL', recommended: false, cost: 'Paid (credits only)', limits: 'No always-free tier; billing required', persistence: 'Cloud managed', creds: 'GCP + DB creds', complexity: 'High', migration: 'pg_dump', compat: 'All backends' }
+        ]
+      }
+    ];
+
+    const STORAGE_TIERS = [
+      {
+        tier: 'Tier 1 — High Priority: No Credentials',
+        items: [
+          { id: 'local_fs', name: 'Local filesystem', recommended: true, cost: '$0', limits: 'Not persistent on ephemeral free PaaS (Render/Railway free)', persistence: 'Persistent locally', creds: 'None', complexity: 'Very Low', compat: 'Node/Python local' },
+          { id: 'static_assets', name: 'Static assets', recommended: true, cost: '$0', limits: 'Read-only demo assets committed in repo', persistence: 'Persistent in Git', creds: 'None', complexity: 'Minimal', compat: 'All stacks' },
+          { id: 'sqlite_blob', name: 'SQLite BLOB', recommended: false, cost: '$0', limits: 'Best for small avatars/logos (<2 MB)', persistence: 'Travels with SQLite DB', creds: 'None', complexity: 'Low', compat: 'SQLite backends' },
+          { id: 'indexeddb_file', name: 'IndexedDB', recommended: false, cost: '$0', limits: 'Browser-local only', persistence: 'Browser only', creds: 'None', complexity: 'Low', compat: 'Frontend-only' }
+        ]
+      },
+      {
+        tier: 'Tier 2 — Minimal Configuration',
+        items: [
+          { id: 'imagekit', name: 'ImageKit', recommended: false, cost: '$0 Free', limits: '20 GB bandwidth/mo', persistence: 'Cloud CDN', creds: 'API keys', complexity: 'Low-Moderate', compat: 'All' },
+          { id: 'cloudinary', name: 'Cloudinary', recommended: false, cost: '$0 Free', limits: '25 credits/mo', persistence: 'Cloud CDN', creds: 'Cloud name + keys', complexity: 'Low-Moderate', compat: 'All' },
+          { id: 'uploadcare', name: 'Uploadcare', recommended: false, cost: '$0 Free', limits: 'Free tier quotas', persistence: 'Cloud CDN', creds: 'Public/Secret keys', complexity: 'Low-Moderate', compat: 'All' },
+          { id: 'firebase_storage', name: 'Firebase Storage', recommended: false, cost: '$0 Spark', limits: 'Check current regional free limits', persistence: 'Cloud', creds: 'Firebase config', complexity: 'Moderate', compat: 'All' }
+        ]
+      },
+      {
+        tier: 'Tier 3 — Moderate Configuration',
+        items: [
+          { id: 'supabase_storage', name: 'Supabase Storage', recommended: false, cost: '$0 Free', limits: '1 GB storage; project pauses on inactivity', persistence: 'Cloud', creds: 'Supabase keys', complexity: 'Moderate', compat: 'All' },
+          { id: 'appwrite_storage', name: 'Appwrite Storage', recommended: false, cost: '$0 Free', limits: 'Free tier quotas', persistence: 'Cloud', creds: 'Appwrite keys', complexity: 'Moderate', compat: 'All' }
+        ]
+      },
+      {
+        tier: 'Tier 4 — Least Priority: More Configuration',
+        items: [
+          { id: 'r2', name: 'Cloudflare R2', recommended: false, cost: '$0 (10 GB/mo)', limits: 'Payment method often required at signup', persistence: 'Cloud S3', creds: 'S3 keys', complexity: 'High', compat: 'All' },
+          { id: 'b2', name: 'Backblaze B2', recommended: false, cost: '$0 (10 GB)', limits: 'Egress/account limits', persistence: 'Cloud S3', creds: 'Key ID + App key', complexity: 'High', compat: 'All' },
+          { id: 's3', name: 'AWS S3', recommended: false, cost: '12-mo free tier only', limits: 'Credit card required; expires', persistence: 'Cloud S3', creds: 'IAM keys', complexity: 'High', compat: 'All' }
+        ]
+      }
+    ];
+
+    const DEFAULT_STATE = {
+      metadata: {
+        projectName: 'BrandPilot',
+        tagline: 'One Platform to Manage, Launch and Track Your Marketing.',
+        productType: 'Social Media Marketing & Campaign Management Platform',
+        planningVersion: '1.0',
+        createdAt: new Date().toISOString(),
+        lastSavedAt: null,
+        savedVia: null
+      },
+      activeSection: 'overview',
+      hiddenSections: [],
+      answers: {
+        gateStatus: 'CONDITIONAL GO',
+        primaryPersona: 'SMB Marketing Owner / Client + Agency Internal Fulfillment Team',
+        demoStrategy: 'local-first-with-recorded-video',
+        brandNeutralityMode: 'single-brand-configurable',
+        brandPlaceholderName: 'BrandPilot',
+        brandPrimaryColor: '#2563eb',
+        enableMultiTenancy: 'no',
+        rolesSelected: ['business_customer', 'internal_team', 'platform_admin'],
+        deliveryModels: ['self_service', 'managed_services', 'automated_simulated'],
+        paymentMode: 'simulated_invoice_checkout',
+        outsideCatalogueApproved: false,
+        outsideCatalogueNote: '',
+        testingStrategy: 'milestone_based',
+        seedDataConfirmed: true,
+        unresolvedQuestions: ''
+      },
+      features: [
+        { id: 'F-01', area: 'Customer Dashboard', name: 'Customer Overview & Activity Feed', scope: 'MVP Core', included: true, reason: 'Demonstrates core customer value immediately upon login.' },
+        { id: 'F-02', area: 'Customer Dashboard', name: 'Business Profile & Brand Settings', scope: 'MVP Supporting', included: true, reason: 'Supports realistic onboarding and brand-neutral customization.' },
+        { id: 'F-03', area: 'Services Marketplace', name: 'Service Catalogue (Self-Service vs. Managed)', scope: 'MVP Core', included: true, reason: 'Core differentiator showing hybrid business model.' },
+        { id: 'F-04', area: 'Services Marketplace', name: 'Service Order & Intake Brief Submission', scope: 'MVP Core', included: true, reason: 'Connects marketplace purchase to internal fulfillment.' },
+        { id: 'F-05', area: 'Campaign Management', name: 'Campaign Builder, Target Platform & Schedule', scope: 'MVP Core', included: true, reason: 'Essential end-to-end customer campaign workflow.' },
+        { id: 'F-06', area: 'Campaign Management', name: 'Campaign Status Lifecycle & Deliverables', scope: 'MVP Core', included: true, reason: 'Shows live tracking from Draft -> Scheduled -> Active -> Completed.' },
+        { id: 'F-07', area: 'Payments & Billing', name: 'Simulated Checkout, Invoices & Transaction History', scope: 'MVP Supporting', included: true, reason: 'Demonstrates billing flow without paid payment gateway credentials.' },
+        { id: 'F-08', area: 'Internal Management', name: 'Internal Operations Queue & Order Assignment', scope: 'MVP Core', included: true, reason: 'Demonstrates how internal team fulfills managed services.' },
+        { id: 'F-09', area: 'Internal Management', name: 'Admin Service & Branding Configuration', scope: 'MVP Supporting', included: true, reason: 'Enables white-label branding and service pricing updates without code edits.' },
+        { id: 'F-10', area: 'Analytics & Reporting', name: 'Sample Campaign Performance & Engagement Charts', scope: 'MVP Supporting', included: true, reason: 'Clearly labeled sample/simulated metrics for client demonstration.' },
+        { id: 'F-11', area: 'Social Integrations', name: 'Simulated Connected Social Accounts Manager', scope: 'MVP Supporting', included: true, reason: 'Demonstrates account linking UX without live OAuth app review.' },
+        { id: 'F-12', area: 'Social Integrations', name: 'Live OAuth Publishing (Meta, LinkedIn, YouTube, etc.)', scope: 'Post-MVP', included: false, reason: 'Requires platform app review, business verification, and OAuth secrets.' },
+        { id: 'F-13', area: 'Payments & Billing', name: 'Live Payment Gateway (Stripe/Razorpay) & Refunds', scope: 'Post-MVP', included: false, reason: 'Requires merchant account, KYC, and production webhooks.' },
+        { id: 'F-14', area: 'Architecture', name: 'Multi-Tenant Agency Sub-Portals & Custom Domains', scope: 'Future Enhancements', included: false, reason: 'Premature complexity; single-brand configurable architecture suffices for MVP.' }
+      ],
+      integrations: [
+        { platform: 'Facebook Pages', mvpStatus: 'Simulated', apiNote: 'Meta Graph API requires App Review & Business Verification for pages_manage_posts.' },
+        { platform: 'Instagram Business', mvpStatus: 'Simulated', apiNote: 'Instagram Graph API requires linked FB Page & Meta App Review.' },
+        { platform: 'WhatsApp Business', mvpStatus: 'Planned', apiNote: 'WhatsApp Cloud API requires Meta Business verification & template approval.' },
+        { platform: 'LinkedIn', mvpStatus: 'Simulated', apiNote: 'LinkedIn Marketing/Share API requires partner approval for org/ad endpoints.' },
+        { platform: 'YouTube', mvpStatus: 'Planned', apiNote: 'YouTube Data API v3 requires Google OAuth verification for public uploads.' },
+        { platform: 'X (Twitter)', mvpStatus: 'Planned', apiNote: 'X API free tier is severely write-limited; paid tiers violate zero-budget policy.' },
+        { platform: 'Pinterest', mvpStatus: 'Planned', apiNote: 'Pinterest API v5 requires app approval for production pin publishing.' },
+        { platform: 'TikTok', mvpStatus: 'Planned', apiNote: 'TikTok Content Posting API requires app review & audit.' },
+        { platform: 'Payments & Invoicing', mvpStatus: 'Simulated', apiNote: 'MVP uses local simulated checkout + generated invoices; real gateway is Post-MVP.' }
+      ],
+      architecture: {
+        frontend: 'React.js',
+        backend: 'Node.js',
+        database: 'sqlite',
+        storage: 'local_fs',
+        hosting: 'localhost_demo',
+        authMethod: 'session_cookie',
+        passwordHash: 'bcrypt',
+        rbac: true,
+        csrfProtection: true,
+        socialLoginMfa: false
+      },
+      decisions: [
+        { id: 'PRE-001', description: 'Proceed as CONDITIONAL GO with simulated external APIs for MVP', category: 'Pre-Planning', source: 'AG Recommendation', mode: 'Strict', classification: 'AG Recommendation', status: 'Pending', reason: 'Social & payment APIs require app review/merchant accounts; MVP can demonstrate end-to-end workflows locally with zero budget.', alternatives: 'NO-GO or live Meta/Stripe integration', risks: 'Clients must understand simulated vs. live integrations.', history: [] },
+        { id: 'BRD-001', description: 'Centralized brand.config.json + neutral placeholder branding (no multi-tenancy in MVP)', category: 'Branding', source: 'AGENTS.md + AG Recommendation', mode: 'Strict', classification: 'AG Recommendation', status: 'Pending', reason: 'Meets white-label readiness without premature multi-tenant complexity.', alternatives: 'Multi-tenant DB isolation', risks: 'Multi-tenant migration later requires tenant_id scoping.', history: [] },
+        { id: 'ROL-001', description: 'Three MVP roles: Business Customer, Internal Team, Platform Administrator', category: 'Users & Roles', source: 'Project Idea + AG Recommendation', mode: 'Flexible', classification: 'AG Assumption', status: 'Pending', reason: 'Covers self-service, managed fulfillment, and admin configuration cleanly.', alternatives: 'Single user role or 5+ granular roles', risks: 'May need read-only viewer role post-MVP.', history: [] },
+        { id: 'MVP-001', description: 'Include Services Marketplace, Campaign Builder, Internal Ops Queue, and Simulated Billing in MVP', category: 'MVP Scope', source: 'AG Recommendation', mode: 'Strict', classification: 'AG Recommendation', status: 'Pending', reason: 'Demonstrates the full hybrid self-service + managed-service loop.', alternatives: 'Frontend-only static mockup', risks: 'Scope must stay focused on core demo journeys.', history: [] },
+        { id: 'INT-001', description: 'Mark all Social Media & Payment integrations as Simulated/Planned in MVP', category: 'Integrations', source: 'AGENTS.md + AG Recommendation', mode: 'Strict', classification: 'AG Recommendation', status: 'Pending', reason: 'Zero-budget policy and API approval timelines prevent live social/ad-spend integrations in MVP.', alternatives: 'Sandbox OAuth for 1 platform', risks: 'Requires clear UI badges showing Simulated mode.', history: [] },
+        { id: 'ARC-001', description: 'Frontend: React.js (Vite) + Backend: Node.js (Express/Fastify) monolith', category: 'Architecture', source: 'AG Recommendation', mode: 'Flexible', classification: 'AG Recommendation', status: 'Pending', reason: 'Simple, modular, from approved catalogue, zero unnecessary microservices.', alternatives: 'Next.js fullstack or FastAPI + HTML/JS', risks: 'Low.', history: [] },
+        { id: 'DB-001', description: 'Database: SQLite (Tier 1 — No Credentials)', category: 'Database', source: 'AG Recommendation', mode: 'Strict', classification: 'AG Recommendation', status: 'Pending', reason: 'Highest priority in database hierarchy; zero credentials, ACID relational data, immediate local setup.', alternatives: 'Turso, Neon, Supabase, MongoDB Atlas', risks: 'Not persistent on ephemeral free PaaS hosts without a mounted disk.', history: [] },
+        { id: 'STR-001', description: 'File Storage: Local filesystem + Static demo assets (Tier 1)', category: 'Storage', source: 'AG Recommendation', mode: 'Strict', classification: 'AG Recommendation', status: 'Pending', reason: 'Zero credentials and simplest setup for local/persistent demos.', alternatives: 'Cloudinary, ImageKit, Supabase Storage', risks: 'Ephemeral PaaS loses local uploads on redeploy.', history: [] },
+        { id: 'DEP-001', description: 'Deployment: Localhost live demo + recorded walkthrough (with Render/Netlify optional)', category: 'Deployment', source: 'AG Recommendation', mode: 'Flexible', classification: 'AG Assumption', status: 'Pending', reason: 'Guarantees $0 cost and full SQLite/local storage persistence.', alternatives: 'Render + Turso/Neon', risks: 'No public URL unless hosted on a persistent free tier.', history: [] },
+        { id: 'AUTH-001', description: 'Session-based auth (HTTP-only cookie, 1-2 day TTL, bcrypt, server RBAC, CSRF)', category: 'Security', source: 'demo-project-guidelines + AG Recommendation', mode: 'Strict', classification: 'AG Recommendation', status: 'Pending', reason: 'Follows Section 9 of demo-project-guidelines; avoids OAuth/MFA complexity.', alternatives: 'JWT or OAuth', risks: 'Low.', history: [] }
+      ]
+    };
+
+    let state = structuredClone(DEFAULT_STATE);
+    let serverOnline = false;
+
+    function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('globalToast');
+      el.className = `alert alert-${type === 'error' ? 'danger' : type === 'warn' ? 'warn' : 'success'}`;
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 5000);
+    }
+
+    function logDecisionChange(decisionId, newVal, reason, source = 'User via Dashboard') {
+      const d = state.decisions.find(x => x.id === decisionId);
+      if (!d) return;
+      const prev = `${d.classification} (${d.status}) — ${d.description}`;
+      d.history.push({
+        at: new Date().toISOString(),
+        previousValue: prev,
+        newValue: newVal,
+        reason,
+        source
+      });
+    }
+
+    function getValidationWarnings() {
+      const warnings = [];
+      const { database, storage, hosting } = state.architecture;
+      const ephemeralHosts = ['render', 'railway', 'cloud_run'];
+      if (ephemeralHosts.includes(hosting) && (database === 'sqlite' || database === 'json')) {
+        warnings.push(`Persistence Warning: "${hosting}" has an ephemeral filesystem on free tiers. Local "${database}" will reset on restart/redeploy unless you attach a persistent disk or switch to Turso/Neon/Supabase (or use Localhost Demo).`);
+      }
+      if (ephemeralHosts.includes(hosting) && storage === 'local_fs') {
+        warnings.push(`Storage Warning: Local filesystem uploads will be lost on "${hosting}" free-tier redeploys. Consider Static Assets or ImageKit/Cloudinary (Tier 2).`);
+      }
+      if (hosting === 'netlify' && state.architecture.backend !== 'none') {
+        warnings.push('Compatibility Note: Netlify is primarily static/serverless; a stateful Node/Python backend requires Render/Railway/Cloud Run or serverless adaptation.');
+      }
+      return warnings;
+    }
+
+    function computeProgress() {
+      const total = state.decisions.length;
+      const resolved = state.decisions.filter(d => d.status === 'Approved' || d.classification === 'Explicit User Requirement' || d.classification === 'User-Approved Decision' || d.classification === 'Not Applicable').length;
+      const pct = total ? Math.round((resolved / total) * 100) : 0;
+      document.getElementById('progressText').textContent = `${resolved}/${total} (${pct}%)`;
+      document.getElementById('progressFill').style.width = `${pct}%`;
+    }
+
+    function renderNav() {
+      const nav = document.getElementById('navList');
+      nav.innerHTML = '';
+      for (const sec of SECTIONS) {
+        const isHidden = state.hiddenSections.includes(sec.id);
+        const li = document.createElement('li');
+        li.className = 'nav-item';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = state.activeSection === sec.id ? 'active' : '';
+        btn.innerHTML = `<span>${sec.title}</span><span class="nav-pill ${isHidden ? 'na' : ''}">${isHidden ? 'N/A' : sec.optional ? 'Opt' : 'Core'}</span>`;
+        btn.onclick = () => {
+          state.activeSection = sec.id;
+          renderAll();
+        };
+        li.appendChild(btn);
+        nav.appendChild(li);
+      }
+    }
+
+    function badgeClass(classification) {
+      switch (classification) {
+        case 'Explicit User Requirement': return 'badge-req';
+        case 'User-Approved Decision': return 'badge-approved';
+        case 'AG Recommendation': return 'badge-rec';
+        case 'AG Assumption': return 'badge-assump';
+        case 'Pending Decision': return 'badge-pending';
+        case 'Rejected Decision': return 'badge-rejected';
+        default: return 'badge-na';
+      }
+    }
+
+    function renderSectionFooter(secIndex) {
+      const prev = secIndex > 0 ? SECTIONS[secIndex - 1] : null;
+      const next = secIndex < SECTIONS.length - 1 ? SECTIONS[secIndex + 1] : null;
+      return `
+        <div class="section-footer">
+          <div>${prev ? `<button type="button" class="btn" onclick="goSection('${prev.id}')">&larr; ${prev.title}</button>` : ''}</div>
+          <div>${next ? `<button type="button" class="btn btn-primary" onclick="goSection('${next.id}')">${next.title} &rarr;</button>` : ''}</div>
+        </div>
+      `;
+    }
+
+    window.goSection = function(id) {
+      state.activeSection = id;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.toggleHideSection = function(id) {
+      if (state.hiddenSections.includes(id)) {
+        state.hiddenSections = state.hiddenSections.filter(x => x !== id);
+      } else {
+        state.hiddenSections.push(id);
+      }
+      renderAll();
+    };
+
+    function renderSections() {
+      const container = document.getElementById('sectionsContainer');
+      const secIndex = SECTIONS.findIndex(s => s.id === state.activeSection);
+      const activeId = state.activeSection;
+      const isHidden = state.hiddenSections.includes(activeId);
+
+      let html = '';
+
+      if (activeId === 'overview') {
+        html = `
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>1. Mandatory Pre-Planning Gate &amp; Project Overview</h2>
+                <p>Evaluated against <code>demo-project-guidelines</code> Section 2 before architecture or coding.</p>
+              </div>
+              <span class="badge badge-assump">Gate: ${state.answers.gateStatus}</span>
+            </div>
+            <div class="alert alert-info">
+              <strong>Pre-Planning Evaluation:</strong> BrandPilot addresses a genuine operational need for SMBs and marketing agencies (combining service discovery, campaign tracking, and internal fulfillment). Classified as <strong>CONDITIONAL GO</strong> because live social/payment APIs require third-party app review and cannot run under a $0 budget without simulated MVP boundaries.
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <div class="field-label">Gate Classification</div>
+                <div class="field-help">Confirm whether to proceed with the MVP plan under zero-budget + simulated API conditions.</div>
+                <select onchange="updateAnswer('gateStatus', this.value, 'PRE-001')">
+                  <option value="CONDITIONAL GO" ${state.answers.gateStatus === 'CONDITIONAL GO' ? 'selected' : ''}>CONDITIONAL GO (Recommended — MVP with simulated APIs)</option>
+                  <option value="GO" ${state.answers.gateStatus === 'GO' ? 'selected' : ''}>GO (Proceed without conditions)</option>
+                  <option value="NO-GO" ${state.answers.gateStatus === 'NO-GO' ? 'selected' : ''}>NO-GO (Stop planning)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <div class="field-label">Primary Customer Persona</div>
+                <div class="field-help">Who is the primary audience for the client demonstration?</div>
+                <input type="text" value="${escapeHtml(state.answers.primaryPersona)}" onchange="updateAnswer('primaryPersona', this.value)" />
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="field-label">Live Demonstration &amp; Showcase Strategy</div>
+              <div class="field-help">Per <code>demo-project-guidelines</code> Section 3, local reproducibility is mandatory even if free hosting is unavailable.</div>
+              <select onchange="updateAnswer('demoStrategy', this.value, 'DEP-001')">
+                <option value="local-first-with-recorded-video" ${state.answers.demoStrategy === 'local-first-with-recorded-video' ? 'selected' : ''}>Locally Hosted Live Demo + Recorded Video Walkthrough (Recommended)</option>
+                <option value="free-cloud-live-plus-local" ${state.answers.demoStrategy === 'free-cloud-live-plus-local' ? 'selected' : ''}>Free Cloud Live Hosting + Local Reproducible Fallback</option>
+              </select>
+            </div>
+            ${renderSectionFooter(secIndex)}
+          </div>
+        `;
+      } else if (activeId === 'branding') {
+        html = `
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>2. Brand Neutrality &amp; White-Label Readiness</h2>
+                <p>Keep visual identity centralized and replaceable without modifying core business logic.</p>
+              </div>
+              <span class="badge badge-rec">Decision BRD-001</span>
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <div class="field-label">White-Label Architecture Mode</div>
+                <div class="field-help">Single-brand configurable allows a new company to rebrand via config/admin UI without multi-tenant DB complexity.</div>
+                <select onchange="updateAnswer('brandNeutralityMode', this.value, 'BRD-001')">
+                  <option value="single-brand-configurable" ${state.answers.brandNeutralityMode === 'single-brand-configurable' ? 'selected' : ''}>Single-Brand Configurable (Recommended for MVP)</option>
+                  <option value="multi-tenant-deferred" ${state.answers.brandNeutralityMode === 'multi-tenant-deferred' ? 'selected' : ''}>Single-Brand now, Multi-Tenant ready schema</option>
+                  <option value="multi-tenant-mvp" ${state.answers.brandNeutralityMode === 'multi-tenant-mvp' ? 'selected' : ''}>Full Multi-Tenant in MVP (Higher complexity)</option>
+                </select>
+                <div class="field-consequence">Consequence: Single-brand configurable keeps SQLite queries simple and avoids tenant isolation bugs in the MVP.</div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">Placeholder Brand Name &amp; Primary Accent</div>
+                <div class="field-help">Stored in centralized <code>brand.config.json</code> / settings table, editable without code changes.</div>
+                <input type="text" value="${escapeHtml(state.answers.brandPlaceholderName)}" onchange="updateAnswer('brandPlaceholderName', this.value)" placeholder="BrandPilot" style="margin-bottom: 8px;" />
+                <input type="text" value="${escapeHtml(state.answers.brandPrimaryColor)}" onchange="updateAnswer('brandPrimaryColor', this.value)" placeholder="#2563eb" />
+              </div>
+            </div>
+            ${renderSectionFooter(secIndex)}
+          </div>
+        `;
+      } else if (activeId === 'roles') {
+        const allRoles = [
+          { id: 'business_customer', label: 'Business Customer (MVP Core)', desc: 'Registers, browses services, configures campaigns, views invoices & sample analytics.' },
+          { id: 'internal_team', label: 'Internal Team / Account Manager (MVP Core)', desc: 'Views assigned service orders, updates campaign/order statuses, manages deliverables.' },
+          { id: 'platform_admin', label: 'Platform Administrator (MVP Supporting)', desc: 'Manages service catalogue, user roles, and centralized white-label branding config.' },
+          { id: 'client_viewer', label: 'Read-Only Client Stakeholder (Optional)', desc: 'Views campaign reports & invoices without editing or purchasing.' }
+        ];
+        html = `
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>3. Target Users &amp; Roles</h2>
+                <p>Select the user roles required for the MVP demonstration.</p>
+              </div>
+              <span class="badge badge-assump">Decision ROL-001</span>
+            </div>
+            <div class="check-stack">
+              ${allRoles.map(r => `
+                <label class="option-row">
+                  <input type="checkbox" ${state.answers.rolesSelected.includes(r.id) ? 'checked' : ''} onchange="toggleRole('${r.id}', this.checked)" />
+                  <div>
+                    <strong>${r.label}</strong>
+                    <div style="font-size: 12px; color: var(--text-muted);">${r.desc}</div>
+                  </div>
+                </label>
+              `).join('')}
+            </div>
+            ${renderSectionFooter(secIndex)}
+          </div>
+        `;
+      } else if (activeId === 'mvp') {
+        html = `
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>4. MVP Scope &amp; Feature Classification</h2>
+                <p>Classify features into MVP Core, MVP Supporting, Post-MVP, or Future Enhancements.</p>
+              </div>
+              <span class="badge badge-rec">Decision MVP-001</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Include in MVP</th>
+                    <th>ID</th>
+                    <th>Area</th>
+                    <th>Feature</th>
+                    <th>Classification</th>
+                    <th>Rationale</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${state.features.map((f, idx) => `
+                    <tr>
+                      <td><input type="checkbox" ${f.included ? 'checked' : ''} onchange="toggleFeature(${idx}, this.checked)" /></td>
+                      <td><code>${f.id}</code></td>
+                      <td>${f.area}</td>
+                      <td><strong>${f.name}</strong></td>
+                      <td>
+                        <select onchange="changeFeatureScope(${idx}, this.value)">
+                          ${['MVP Core', 'MVP Supporting', 'Post-MVP', 'Future Enhancements'].map(s => `<option value="${s}" ${f.scope === s ? 'selected' : ''}>${s}</option>`).join('')}
+                        </select>
+                      </td>
+                      <td style="color: var(--text-muted);">${f.reason}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            ${renderSectionFooter(secIndex)}
+          </div>
+        `;
+      } else if (activeId === 'integrations') {
+        html = `
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>5. Social Media Integrations &amp; Hybrid Delivery Model</h2>
+                <p>Clearly distinguish Working Local, Sandbox, Simulated, and Planned integrations.</p>
+              </div>
+              <span class="badge badge-rec">Decision INT-001</span>
+            </div>
+            <div class="alert alert-warn">
+              <strong>External Platform Policy:</strong> No real customer accounts, live ads, or automated outbound messages will be triggered in the MVP. Simulated integrations must be clearly badged in the UI.
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Platform / Capability</th>
+                    <th>MVP Integration Status</th>
+                    <th>API, OAuth &amp; Approval Reality</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${state.integrations.map((item, idx) => `
+                    <tr>
+                      <td><strong>${item.platform}</strong></td>
+                      <td>
+                        <select onchange="changeIntegrationStatus(${idx}, this.value)">
+                          ${['Simulated', 'Planned', 'Sandbox', 'Working Local'].map(st => `<option value="${st}" ${item.mvpStatus === st ? 'selected' : ''}>${st}</option>`).join('')}
+                        </select>
+                      </td>
+                      <td style="color: var(--text-muted);">${item.apiNote}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            ${renderSectionFooter(secIndex)}
+          </div>
+        `;
+      } else if (activeId === 'architecture') {
+        html = `
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>6. Application Architecture (Closed Catalogue)</h2>
+                <p>Select frontend and backend technologies from the approved catalogue.</p>
+              </div>
+              <span class="badge badge-rec">Decision ARC-001</span>
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <div class="field-label">Frontend Technology</div>
+                <div class="field-help">Approved catalogue: React.js, Next.js, HTML + CSS + JavaScript.</div>
+                <select onchange="updateArch('frontend', this.value, 'ARC-001')">
+                  <option value="React.js" ${state.architecture.frontend === 'React.js' ? 'selected' : ''}>React.js (Recommended — clean SPA dashboard)</option>
+                  <option value="Next.js" ${state.architecture.frontend === 'Next.js' ? 'selected' : ''}>Next.js</option>
+                  <option value="HTML + CSS + JavaScript" ${state.architecture.frontend === 'HTML + CSS + JavaScript' ? 'selected' : ''}>HTML + CSS + JavaScript (Minimal)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <div class="field-label">Backend Technology</div>
+                <div class="field-help">Approved catalogue: Node.js, NestJS, FastAPI, Flask, or None (static).</div>
+                <select onchange="updateArch('backend', this.value, 'ARC-001')">
+                  <option value="Node.js" ${state.architecture.backend === 'Node.js' ? 'selected' : ''}>Node.js (Recommended — modular REST API + SQLite)</option>
+                  <option value="NestJS" ${state.architecture.backend === 'NestJS' ? 'selected' : ''}>NestJS</option>
+                  <option value="FastAPI" ${state.architecture.backend === 'FastAPI' ? 'selected' : ''}>FastAPI</option>
+                  <option value="Flask" ${state.architecture.backend === 'Flask' ? 'selected' : ''}>Flask</option>
+                  <option value="none" ${state.architecture.backend === 'none' ? 'selected' : ''}>None (Frontend-only)</option>
+                </select>
+              </div>
+            </div>
+            <details>
+              <summary>Outside Catalogue — Requires Approval (Unapproved by Default)</summary>
+              <div class="details-body">
+                <p style="font-size: 13px; color: var(--text-muted); margin-top: 0;">
+                  Per Section 6.5, unlisted technologies (e.g., Vue, SvelteKit, Go, Django) are excluded unless explicitly approved.
+                </p>
+                <label class="option-row">
+                  <input type="checkbox" ${state.answers.outsideCatalogueApproved ? 'checked' : ''} onchange="updateAnswer('outsideCatalogueApproved', this.checked)" />
+                  <span>Request explicit approval for an outside-catalogue technology</span>
+                </label>
+                <input type="text" style="margin-top: 8px;" placeholder="Specify technology & justification if requesting approval..." value="${escapeHtml(state.answers.outsideCatalogueNote)}" onchange="updateAnswer('outsideCatalogueNote', this.value)" />
+              </div>
+            </details>
+            ${renderSectionFooter(secIndex)}
+          </div>
+        `;
+      } else if (activeId === 'storage') {
+        html = `
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>7. Database &amp; File Storage Priority Tiers</h2>
+                <p>Higher-priority tiers minimize credentials, API keys, and configuration complexity.</p>
+              </div>
+              <span class="badge badge-rec">Decisions DB-001 &amp; STR-001</span>
+            </div>
+
+            <h3>Database Selection (Recommended: Tier 1 — SQLite)</h3>
+            ${DB_TIERS.map((t, idx) => `
+              <details ${idx === 0 ? 'open' : ''}>
+                <summary>${t.tier}</summary>
+                <div class="details-body">
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr><th>Select</th><th>Provider</th><th>Cost</th><th>Free-Tier / Limits</th><th>Persistence</th><th>Credentials</th><th>Complexity</th></tr>
+                      </thead>
+                      <tbody>
+                        ${t.items.map(item => `
+                          <tr>
+                            <td><input type="radio" name="dbSelect" ${state.architecture.database === item.id ? 'checked' : ''} onchange="updateArch('database', '${item.id}', 'DB-001')" /></td>
+                            <td><strong>${item.name}</strong> ${item.recommended ? '<span class="badge badge-rec">Recommended</span>' : ''}</td>
+                            <td>${item.cost}</td>
+                            <td>${item.limits}</td>
+                            <td>${item.persistence}</td>
+                            <td>${item.creds}</td>
+                            <td>${item.complexity}</td>
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </details>
+            `).join('')}
+
+            <h3 style="margin-top: 22px;">File &amp; Image Storage (Recommended: Tier 1 — Local Filesystem + Static Assets)</h3>
+            ${STORAGE_TIERS.map((t, idx) => `
+              <details ${idx === 0 ? 'open' : ''}>
+                <summary>${t.tier}</summary>
+                <div class="details-body">
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr><th>Select</th><th>Provider</th><th>Cost</th><th>Free-Tier / Limits</th><th>Persistence</th><th>Credentials</th><th>Complexity</th></tr>
+                      </thead>
+                      <tbody>
+                        ${t.items.map(item => `
+                          <tr>
+                            <td><input type="radio" name="storageSelect" ${state.architecture.storage === item.id ? 'checked' : ''} onchange="updateArch('storage', '${item.id}', 'STR-001')" /></td>
+                            <td><strong>${item.name}</strong> ${item.recommended ? '<span class="badge badge-rec">Recommended</span>' : ''}</td>
+                            <td>${item.cost}</td>
+                            <td>${item.limits}</td>
+                            <td>${item.persistence}</td>
+                            <td>${item.creds}</td>
+                            <td>${item.complexity}</td>
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </details>
+            `).join('')}
+            ${renderSectionFooter(secIndex)}
+          </div>
+        `;
+      } else if (activeId === 'deployment') {
+        html = `
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>8. Cloud Hosting &amp; Zero-Budget Deployment</h2>
+                <p>Select a zero-cost hosting option from the approved list.</p>
+              </div>
+              <span class="badge badge-assump">Decision DEP-001</span>
+            </div>
+            <div class="field-group">
+              <div class="field-label">Target Hosting Platform</div>
+              <div class="field-help">Verify free-tier persistence and cold-start limits before deploying.</div>
+              <select onchange="updateArch('hosting', this.value, 'DEP-001')">
+                <option value="localhost_demo" ${state.architecture.hosting === 'localhost_demo' ? 'selected' : ''}>Locally Hosted Demo + Recorded Walkthrough ($0, Persistent SQLite — Recommended)</option>
+                <option value="render" ${state.architecture.hosting === 'render' ? 'selected' : ''}>Render Free Tier (Web service spins down on idle; ephemeral disk)</option>
+                <option value="railway" ${state.architecture.hosting === 'railway' ? 'selected' : ''}>Railway (Limited free trial/credits; verify current tier)</option>
+                <option value="netlify" ${state.architecture.hosting === 'netlify' ? 'selected' : ''}>Netlify (Static / serverless functions)</option>
+                <option value="cloud_run" ${state.architecture.hosting === 'cloud_run' ? 'selected' : ''}>Google Cloud Run (Free tier quotas; requires billing account)</option>
+                <option value="oracle_free" ${state.architecture.hosting === 'oracle_free' ? 'selected' : ''}>Oracle Cloud Free Tier (Always-free VM; card verification required)</option>
+              </select>
+              <div class="field-consequence">Localhost Demo guarantees $0 expenditure and full SQLite/local file persistence, with optional free cloud deployment later.</div>
+            </div>
+            ${renderSectionFooter(secIndex)}
+          </div>
+        `;
+      } else if (activeId === 'security') {
+        html = `
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>9. Authentication &amp; Security</h2>
+                <p>Per <code>demo-project-guidelines</code> Section 9, keep authentication simple and secure.</p>
+              </div>
+              <span class="badge badge-rec">Decision AUTH-001</span>
+            </div>
+            <div class="grid-2">
+              <div class="field-group">
+                <div class="field-label">Authentication Mechanism</div>
+                <select onchange="updateArch('authMethod', this.value, 'AUTH-001')">
+                  <option value="session_cookie" ${state.architecture.authMethod === 'session_cookie' ? 'selected' : ''}>Session-based Auth + HTTP-only Cookie (1–2 day TTL) — Recommended</option>
+                  <option value="jwt" ${state.architecture.authMethod === 'jwt' ? 'selected' : ''}>JWT Bearer Token</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <div class="field-label">Password Hashing</div>
+                <select onchange="updateArch('passwordHash', this.value, 'AUTH-001')">
+                  <option value="bcrypt" ${state.architecture.passwordHash === 'bcrypt' ? 'selected' : ''}>bcrypt (Recommended)</option>
+                  <option value="argon2id" ${state.architecture.passwordHash === 'argon2id' ? 'selected' : ''}>Argon2id</option>
+                </select>
+              </div>
+            </div>
+            <div class="check-stack">
+              <label class="option-row">
+                <input type="checkbox" ${state.architecture.rbac ? 'checked' : ''} onchange="updateArch('rbac', this.checked)" />
+                <span><strong>Server-Side RBAC Enforcement</strong> (Customer vs. Internal Team vs. Admin)</span>
+              </label>
+              <label class="option-row">
+                <input type="checkbox" ${state.architecture.csrfProtection ? 'checked' : ''} onchange="updateArch('csrfProtection', this.checked)" />
+                <span><strong>CSRF &amp; SameSite Cookie Protection</strong></span>
+              </label>
+              <label class="option-row">
+                <input type="checkbox" ${state.architecture.socialLoginMfa ? 'checked' : ''} onchange="updateArch('socialLoginMfa', this.checked)" />
+                <span><strong>Include OAuth Social Login / MFA in MVP</strong> (Not recommended by default per Section 9.3)</span>
+              </label>
+            </div>
+            ${renderSectionFooter(secIndex)}
+          </div>
+        `;
+      } else if (activeId === 'operations') {
+        html = `
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>10. Testing, Generic Seed Data &amp; Operations</h2>
+                <p>Optional section — can be marked N/A or customized.</p>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="toggleHideSection('operations')">${isHidden ? 'Restore Section' : 'Mark N/A'}</button>
+            </div>
+            <div class="field-group">
+              <div class="field-label">Testing Cadence</div>
+              <select onchange="updateAnswer('testingStrategy', this.value)">
+                <option value="milestone_based" ${state.answers.testingStrategy === 'milestone_based' ? 'selected' : ''}>Milestone-Based Risk Testing (Recommended per Section 12)</option>
+                <option value="minimal_manual" ${state.answers.testingStrategy === 'minimal_manual' ? 'selected' : ''}>Manual Demo Smoke Checklist Only</option>
+              </select>
+            </div>
+            <label class="option-row">
+              <input type="checkbox" ${state.answers.seedDataConfirmed ? 'checked' : ''} onchange="updateAnswer('seedDataConfirmed', this.checked)" />
+              <span><strong>Generic Fictional Seed Data Only</strong> (No real client credentials, PII, or confidential records)</span>
+            </label>
+            ${renderSectionFooter(secIndex)}
+          </div>
+        `;
+      } else if (activeId === 'decisions') {
+        html = `
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>11. Assumption &amp; Decision Register</h2>
+                <p>Approve, reject, or adjust mode/classification for every tracked decision. All changes are logged.</p>
+              </div>
+              <button type="button" class="btn btn-sm btn-success" onclick="approveAllRecommended()">Approve All AG Recommendations</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Decision &amp; Reason</th>
+                    <th>Mode</th>
+                    <th>Classification</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${state.decisions.map((d, idx) => `
+                    <tr>
+                      <td><code>${d.id}</code><br/><span style="font-size:11px;color:var(--text-muted);">${d.category}</span></td>
+                      <td>
+                        <strong>${escapeHtml(d.description)}</strong>
+                        <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">Reason: ${escapeHtml(d.reason)}</div>
+                        <div style="font-size:11px;color:#64748b;margin-top:2px;">Risks: ${escapeHtml(d.risks)}</div>
+                      </td>
+                      <td>
+                        <select onchange="updateDecisionField(${idx}, 'mode', this.value)">
+                          ${['Strict', 'Flexible', 'Auto'].map(m => `<option value="${m}" ${d.mode === m ? 'selected' : ''}>${m}</option>`).join('')}
+                        </select>
+                      </td>
+                      <td><span class="badge ${badgeClass(d.classification)}">${d.classification}</span></td>
+                      <td><strong>${d.status}</strong></td>
+                      <td>
+                        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                          <button type="button" class="btn btn-sm btn-success" onclick="setDecisionStatus(${idx}, 'Approved', 'User-Approved Decision')">Approve</button>
+                          <button type="button" class="btn btn-sm" onclick="setDecisionStatus(${idx}, 'Rejected', 'Rejected Decision')">Reject</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            ${renderSectionFooter(secIndex)}
+          </div>
+        `;
+      } else if (activeId === 'review') {
+        const includedFeatures = state.features.filter(f => f.included);
+        const approvedCount = state.decisions.filter(d => d.status === 'Approved').length;
+        const pendingCount = state.decisions.filter(d => d.status === 'Pending').length;
+        const rejectedCount = state.decisions.filter(d => d.status === 'Rejected').length;
+        html = `
+          <div class="section-card">
+            <div class="section-header">
+              <div>
+                <h2>12. Final Review &amp; Workspace Submission</h2>
+                <p>Verify all selections, assumptions, and operational costs ($0.00) before saving <code>project-config.json</code>.</p>
+              </div>
+              <span class="badge badge-approved">Est. Cost: $0 / mo</span>
+            </div>
+
+            <div class="grid-3" style="margin-bottom: 18px;">
+              <div class="kpi-card"><div class="kpi-label">MVP Features Selected</div><div class="kpi-value">${includedFeatures.length} / ${state.features.length}</div></div>
+              <div class="kpi-card"><div class="kpi-label">Approved Decisions</div><div class="kpi-value">${approvedCount} / ${state.decisions.length}</div></div>
+              <div class="kpi-card"><div class="kpi-label">Pending / Rejected</div><div class="kpi-value">${pendingCount} / ${rejectedCount}</div></div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom: 18px;">
+              <div class="field-group">
+                <strong>Project &amp; Brand Overview</strong>
+                <ul style="font-size:13px;padding-left:18px;margin:8px 0 0;">
+                  <li><strong>Product:</strong> ${escapeHtml(state.metadata.projectName)} (${state.answers.gateStatus})</li>
+                  <li><strong>Brand Mode:</strong> ${state.answers.brandNeutralityMode} (${escapeHtml(state.answers.brandPlaceholderName)})</li>
+                  <li><strong>Roles:</strong> ${state.answers.rolesSelected.join(', ')}</li>
+                  <li><strong>Demo Strategy:</strong> ${state.answers.demoStrategy}</li>
+                </ul>
+              </div>
+              <div class="field-group">
+                <strong>Validated Technical Stack</strong>
+                <ul style="font-size:13px;padding-left:18px;margin:8px 0 0;">
+                  <li><strong>Frontend / Backend:</strong> ${state.architecture.frontend} + ${state.architecture.backend}</li>
+                  <li><strong>Database / Storage:</strong> ${state.architecture.database} / ${state.architecture.storage}</li>
+                  <li><strong>Hosting:</strong> ${state.architecture.hosting}</li>
+                  <li><strong>Auth:</strong> ${state.architecture.authMethod} (${state.architecture.passwordHash}, RBAC: ${state.architecture.rbac})</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-label">Unresolved Questions / Additional Notes (Optional)</div>
+              <textarea placeholder="Record any open questions or custom instructions for planning.md..." onchange="updateAnswer('unresolvedQuestions', this.value)">${escapeHtml(state.answers.unresolvedQuestions)}</textarea>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+              <button type="button" class="btn btn-primary" onclick="saveToWorkspace()">Save Configuration to Workspace (project-config.json)</button>
+              <button type="button" class="btn" onclick="downloadJson()">Download project-config.json (Fallback)</button>
+            </div>
+            ${renderSectionFooter(secIndex)}
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.updateAnswer = function(key, val, decisionId) {
+      state.answers[key] = val;
+      if (decisionId) logDecisionChange(decisionId, String(val), `Updated ${key}`);
+      renderAll();
+    };
+
+    window.updateArch = function(key, val, decisionId) {
+      state.architecture[key] = val;
+      if (decisionId) logDecisionChange(decisionId, String(val), `Changed architecture.${key} to ${val}`);
+      renderAll();
+    };
+
+    window.toggleRole = function(roleId, checked) {
+      if (checked && !state.answers.rolesSelected.includes(roleId)) {
+        state.answers.rolesSelected.push(roleId);
+      } else if (!checked) {
+        state.answers.rolesSelected = state.answers.rolesSelected.filter(r => r !== roleId);
+      }
+      logDecisionChange('ROL-001', state.answers.rolesSelected.join(', '), 'Updated selected roles');
+      renderAll();
+    };
+
+    window.toggleFeature = function(idx, checked) {
+      state.features[idx].included = checked;
+      logDecisionChange('MVP-001', `${state.features[idx].id}: ${checked}`, 'Toggled MVP inclusion');
+      renderAll();
+    };
+
+    window.changeFeatureScope = function(idx, scope) {
+      state.features[idx].scope = scope;
+      logDecisionChange('MVP-001', `${state.features[idx].id} -> ${scope}`, 'Reclassified feature scope');
+      renderAll();
+    };
+
+    window.changeIntegrationStatus = function(idx, status) {
+      state.integrations[idx].mvpStatus = status;
+      logDecisionChange('INT-001', `${state.integrations[idx].platform} -> ${status}`, 'Updated integration MVP status');
+      renderAll();
+    };
+
+    window.updateDecisionField = function(idx, field, val) {
+      state.decisions[idx][field] = val;
+      logDecisionChange(state.decisions[idx].id, `${field}=${val}`, `Updated decision ${field}`);
+      renderAll();
+    };
+
+    window.setDecisionStatus = function(idx, status, classification) {
+      state.decisions[idx].status = status;
+      state.decisions[idx].classification = classification;
+      logDecisionChange(state.decisions[idx].id, `${classification} (${status})`, `Marked ${status}`);
+      renderAll();
+    };
+
+    window.approveAllRecommended = function() {
+      state.decisions.forEach(d => {
+        if (d.status === 'Pending') {
+          d.status = 'Approved';
+          d.classification = 'User-Approved Decision';
+          d.history.push({ at: new Date().toISOString(), previousValue: 'Pending', newValue: 'User-Approved Decision (Approved)', reason: 'Bulk approved in Decision Register', source: 'User via Dashboard' });
+        }
+      });
+      renderAll();
+      showToast('All pending recommendations approved.');
+    };
+
+    window.saveToWorkspace = async function() {
+      try {
+        const res = await fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Save failed');
+        state.metadata.lastSavedAt = data.lastSavedAt;
+        showToast(`Saved directly to workspace: project-config.json (${data.lastSavedAt})`);
+      } catch (err) {
+        showToast(`Direct workspace save unavailable (${err.message}). Use "Download JSON" or start node planner-server.mjs.`, 'warn');
+      }
+    };
+
+    window.downloadJson = function() {
+      const payload = clone(state);
+      payload.metadata.lastSavedAt = new Date().toISOString();
+      payload.metadata.savedVia = 'browser-download';
+      const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'project-config.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded project-config.json. Place it in the BrandPilot workspace root.');
+    };
+
+    function renderValidationBanner() {
+      const warnings = getValidationWarnings();
+      const banner = document.getElementById('validationBanner');
+      if (!warnings.length) {
+        banner.innerHTML = '';
+        return;
+      }
+      banner.innerHTML = `<div class="alert alert-warn">${warnings.map(w => `<div>• ${escapeHtml(w)}</div>`).join('')}</div>`;
+    }
+
+    function renderAll() {
+      renderNav();
+      computeProgress();
+      renderValidationBanner();
+      renderSections();
+    }
+
+    async function init() {
+      document.getElementById('saveTopBtn').onclick = window.saveToWorkspace;
+      document.getElementById('downloadTopBtn').onclick = window.downloadJson;
+      document.getElementById('importJsonInput').onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            state = { ...clone(DEFAULT_STATE), ...parsed };
+            renderAll();
+            showToast('Loaded configuration from imported JSON.');
+          } catch {
+            showToast('Invalid JSON file.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      try {
+        const healthRes = await fetch('/api/health');
+        if (healthRes.ok) {
+          serverOnline = true;
+          document.getElementById('serverDot').className = 'status-dot online';
+          document.getElementById('serverStatusTitle').textContent = 'Local Helper Connected';
+          document.getElementById('serverStatusSub').textContent = 'Direct saving to project-config.json is active.';
+
+          const cfgRes = await fetch('/api/config');
+          if (cfgRes.ok) {
+            const cfgData = await cfgRes.json();
+            if (cfgData.exists && cfgData.config) {
+              state = { ...clone(DEFAULT_STATE), ...cfgData.config };
+              showToast('Loaded existing project-config.json from workspace.');
+            }
+          }
+        }
+      } catch {
+        serverOnline = false;
+        document.getElementById('serverDot').className = 'status-dot offline';
+        document.getElementById('serverStatusTitle').textContent = 'Offline / Static Mode';
+        document.getElementById('serverStatusSub').innerHTML = 'Start <code>node planner-server.mjs</code> for direct workspace save, or use Download JSON.';
+      }
+
+      renderAll();
+    }
+
+    init();
+  </script>
+</body>
+</html>

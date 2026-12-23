@@ -1,0 +1,27 @@
+{
+  "name": "brandpilot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:init": "node server/seed.js",
+    "start": "node server/index.js",
+    "server": "node --env-file-if-exists=.env server/index.js",
+    "client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "test:m1": "node server/test-m1.js",
+    "test:m2": "node server/test-m2.js",
+    "test:m3": "node server/test-m3.js",
+    "test:m4": "node server/test-m4.js",
+    "test:m5": "node server/test-m5.js",
+    "test:m6": "node server/test-m6.js",
+    "test:m7": "node server/test-m7.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "express": "^5.1.0"
+  }
+}

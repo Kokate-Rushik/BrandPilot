@@ -1,0 +1,350 @@
+export function getGraphVersion() {
+  return (process.env.META_GRAPH_VERSION || 'v24.0').trim();
+}
+
+// Minimal scopes for Facebook Pages integration (no ads_read / ads_management)
+export const FB_PAGE_SCOPES = [
+  'pages_show_list',
+  'pages_read_engagement',
+  'pages_manage_posts'
+];
+
+export function isValidRedirectUri(uri) {
+  try {
+    const parsed = new URL(String(uri || ''));
+    return ['http:', 'https:'].includes(parsed.protocol);
+  } catch {
+    return false;
+  }
+}
+
+export function isMetaConfigured() {
+  return Boolean(process.env.META_APP_ID && process.env.META_APP_SECRET);
+}
+
+export function isUnifiedLoginConfigured() {
+  return Boolean(isMetaConfigured() && process.env.META_CONFIG_ID && process.env.META_CONFIG_ID.trim());
+}
+
+export function getMetaConfig() {
+  const redirectUri = process.env.META_REDIRECT_URI || 'http://localhost:5173/api/oauth/meta/callback';
+  return {
+    configured: isMetaConfigured(),
+    unifiedLoginConfigured: isUnifiedLoginConfigured(),
+    appId: process.env.META_APP_ID || '',
+    configIdPresent: Boolean(process.env.META_CONFIG_ID && process.env.META_CONFIG_ID.trim()),
+    redirectUri,
+    redirectUriValid: isValidRedirectUri(redirectUri),
+    graphVersion: getGraphVersion(),
+    fbPagePermissions: FB_PAGE_SCOPES
+  };
+}
+
+export function buildMetaAuthUrl({ state, redirectUri, flow = 'instagram', codeChallenge = '' }) {
+  const cfg = getMetaConfig();
+  const params = new URLSearchParams({
+    client_id: cfg.appId,
+    redirect_uri: redirectUri || cfg.redirectUri,
+    state,
+    response_type: 'code'
+  });
+
+  if (codeChallenge) {
+    params.set('code_challenge', codeChallenge);
+    params.set('code_challenge_method', 'S256');
+  }
+
+  if (flow === 'instagram') {
+    params.set('config_id', (process.env.META_CONFIG_ID || '').trim());
+    params.set('override_default_response_type', 'true');
+  } else {
+    params.set('scope', FB_PAGE_SCOPES.join(','));
+  }
+
+  return `https://www.facebook.com/${cfg.graphVersion}/dialog/oauth?${params.toString()}`;
+}
+
+export function validateLiveMediaForPlatform(platform, mediaPath) {
+  if (platform === 'Instagram Business') {
+    if (!mediaPath || !String(mediaPath).trim()) {
+      return 'Instagram Business publishing requires a publicly reachable JPEG image URL.';
+    }
+    let parsed;
+    try {
+      parsed = new URL(String(mediaPath).trim());
+    } catch {
+      return 'Instagram Business requires a valid public HTTP/HTTPS image_url (localhost/relative paths are rejected by Meta).';
+    }
+    if (!['https:', 'http:'].includes(parsed.protocol)) {
+      return 'Instagram image_url must use HTTP or HTTPS.';
+    }
+    if (['localhost', '127.0.0.1', '::1'].includes(parsed.hostname)) {
+      return 'Instagram image_url cannot point to localhost or 127.0.0.1; Meta servers must fetch it publicly.';
+    }
+    if (!/\.(jpe?g)(\?.*)?$/i.test(parsed.pathname)) {
+      return 'Instagram Graph API supports direct JPEG (.jpg / .jpeg) image URLs only.';
+    }
+  }
+  return null;
+}
+
+export function createMetaGraphAdapter(fetchImpl = fetch) {
+  const getGraphBase = () => `https://graph.facebook.com/${getGraphVersion()}`;
+
+  function redactSecrets(msg) {
+    return String(msg || '').replace(/(access_token|client_secret|fb_exchange_token)=[^&\s]+/gi, '$1=[REDACTED]');
+  }
+
+  async function graphJson(url, options = {}) {
+    let res;
+    try {
+      res = await fetchImpl(url, options);
+    } catch (netErr) {
+      throw new Error(redactSecrets(netErr.message));
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) {
+      const code = data?.error?.code;
+      const err = new Error(redactSecrets(data?.error?.message || `Meta Graph API error (${res.status})`));
+      err.metaCode = code;
+      err.isTokenError = code === 190;
+      throw err;
+    }
+    return data;
+  }
+
+  async function inspectTokenMetadata(inputToken) {
+    const cfg = getMetaConfig();
+    if (!cfg.configured || !inputToken) return { expiresAt: null, scopes: [] };
+    const graphBase = getGraphBase();
+    try {
+      const appToken = `${cfg.appId}|${process.env.META_APP_SECRET}`;
+      const res = await graphJson(
+        `${graphBase}/debug_token?input_token=${encodeURIComponent(inputToken)}&access_token=${encodeURIComponent(appToken)}`
+      );
+      const d = res.data || {};
+      const expiresAt = d.expires_at && Number(d.expires_at) > 0
+        ? new Date(Number(d.expires_at) * 1000).toISOString()
+        : null;
+      const scopes = Array.isArray(d.granular_scopes)
+        ? d.granular_scopes.map(s => s.scope).filter(Boolean)
+        : (Array.isArray(d.scopes) ? d.scopes : []);
+      return { expiresAt, scopes };
+    } catch {
+      return { expiresAt: null, scopes: [] };
+    }
+  }
+
+  /**
+   * Instagram API with Unified Login (Facebook Login for Business config_id):
+   * Exchanges code for Business Integration System User Access Token and
+   * discovers shared Instagram Professional accounts via /me/assigned_instagram_accounts.
+   */
+  async function exchangeUnifiedInstagramCode({ code, redirectUri, codeVerifier = '' }) {
+    const cfg = getMetaConfig();
+    if (!isUnifiedLoginConfigured()) {
+      throw new Error('Instagram Unified Login requires META_APP_ID, META_APP_SECRET, and META_CONFIG_ID.');
+    }
+    const targetRedirect = redirectUri || cfg.redirectUri;
+    if (!isValidRedirectUri(targetRedirect)) {
+      throw new Error('Invalid META_REDIRECT_URI configuration.');
+    }
+    const graphBase = getGraphBase();
+
+    const tokenParams = new URLSearchParams({
+      client_id: cfg.appId,
+      client_secret: process.env.META_APP_SECRET,
+      redirect_uri: targetRedirect,
+      code
+    });
+    if (codeVerifier) tokenParams.set('code_verifier', codeVerifier);
+    const tokenRes = await graphJson(`${graphBase}/oauth/access_token?${tokenParams.toString()}`);
+    const systemToken = tokenRes.access_token;
+
+    let expiresAt = tokenRes.expires_in && Number(tokenRes.expires_in) > 0
+      ? new Date(Date.now() + Number(tokenRes.expires_in) * 1000).toISOString()
+      : null;
+
+    const meta = await inspectTokenMetadata(systemToken);
+    if (meta.expiresAt) expiresAt = meta.expiresAt;
+
+    const igRes = await graphJson(
+      `${graphBase}/me/assigned_instagram_accounts?fields=id,username&access_token=${encodeURIComponent(systemToken)}`
+    );
+
+    return (igRes.data || []).map(ig => ({
+      platform: 'Instagram Business',
+      accountType: 'Instagram Professional',
+      externalAccountId: ig.id,
+      handle: `@${ig.username || ig.id}`,
+      accessToken: systemToken,
+      expiresAt,
+      scopes: meta.scopes
+    }));
+  }
+
+  /**
+   * Classic Facebook Pages OAuth flow (preserved separately from Unified Login):
+   * Discovers Facebook Pages (and any Page-linked IG account if present).
+   */
+  async function exchangeFacebookPagesCode({ code, redirectUri, codeVerifier = '' }) {
+    const cfg = getMetaConfig();
+    if (!cfg.configured) {
+      throw new Error('Meta App credentials (META_APP_ID / META_APP_SECRET) are not configured.');
+    }
+    const targetRedirect = redirectUri || cfg.redirectUri;
+    if (!isValidRedirectUri(targetRedirect)) {
+      throw new Error('Invalid META_REDIRECT_URI configuration.');
+    }
+    const graphBase = getGraphBase();
+
+    const tokenParams = new URLSearchParams({
+      client_id: cfg.appId,
+      client_secret: process.env.META_APP_SECRET,
+      redirect_uri: targetRedirect,
+      code
+    });
+    if (codeVerifier) tokenParams.set('code_verifier', codeVerifier);
+    const shortRes = await graphJson(`${graphBase}/oauth/access_token?${tokenParams.toString()}`);
+
+    const longParams = new URLSearchParams({
+      grant_type: 'fb_exchange_token',
+      client_id: cfg.appId,
+      client_secret: process.env.META_APP_SECRET,
+      fb_exchange_token: shortRes.access_token
+    });
+    const longRes = await graphJson(`${graphBase}/oauth/access_token?${longParams.toString()}`);
+    const userExpiresAt = longRes.expires_in && Number(longRes.expires_in) > 0
+      ? new Date(Date.now() + Number(longRes.expires_in) * 1000).toISOString()
+      : null;
+
+    const accountsRes = await graphJson(
+      `${graphBase}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&access_token=${encodeURIComponent(longRes.access_token)}`
+    );
+
+    const discovered = [];
+    for (const page of accountsRes.data || []) {
+      discovered.push({
+        platform: 'Facebook Pages',
+        accountType: 'Facebook Page',
+        externalAccountId: page.id,
+        handle: page.name,
+        accessToken: page.access_token,
+        expiresAt: userExpiresAt,
+        scopes: FB_PAGE_SCOPES
+      });
+      if (page.instagram_business_account?.id) {
+        discovered.push({
+          platform: 'Instagram Business',
+          accountType: 'Instagram Professional (Page-Linked)',
+          externalAccountId: page.instagram_business_account.id,
+          handle: `@${page.instagram_business_account.username || page.instagram_business_account.id}`,
+          accessToken: page.access_token,
+          expiresAt: userExpiresAt,
+          scopes: FB_PAGE_SCOPES
+        });
+      }
+    }
+    return discovered;
+  }
+
+  async function publishLivePost({ platform, externalAccountId, accessToken, caption, mediaUrl }) {
+    const graphBase = getGraphBase();
+    const mediaErr = validateLiveMediaForPlatform(platform, mediaUrl);
+    if (mediaErr) {
+      throw new Error(mediaErr);
+    }
+
+    if (platform === 'Facebook Pages') {
+      const endpoint = mediaUrl
+        ? `${graphBase}/${externalAccountId}/photos`
+        : `${graphBase}/${externalAccountId}/feed`;
+      const payload = mediaUrl
+        ? { url: mediaUrl, caption, access_token: accessToken }
+        : { message: caption, access_token: accessToken };
+
+      const res = await graphJson(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      return { externalPostId: res.id || res.post_id };
+    }
+
+    if (platform === 'Instagram Business') {
+      const container = await graphJson(`${graphBase}/${externalAccountId}/media`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image_url: mediaUrl, caption, access_token: accessToken })
+      });
+      const status = await graphJson(
+        `${graphBase}/${container.id}?fields=status_code&access_token=${encodeURIComponent(accessToken)}`
+      );
+      if (status.status_code && status.status_code !== 'FINISHED') {
+        throw new Error(`Instagram media container not ready (${status.status_code}).`);
+      }
+      const pub = await graphJson(`${graphBase}/${externalAccountId}/media_publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ creation_id: container.id, access_token: accessToken })
+      });
+      return { externalPostId: pub.id };
+    }
+
+    throw new Error(`Live publishing is not supported for "${platform}".`);
+  }
+
+  async function fetchLiveAccountInsights({ platform, externalAccountId, accessToken }) {
+    const graphBase = getGraphBase();
+    if (platform === 'Facebook Pages') {
+      const res = await graphJson(
+        `${graphBase}/${externalAccountId}/insights?metric=page_impressions,page_post_engagements&period=day&access_token=${encodeURIComponent(accessToken)}`
+      );
+      const map = new Map((res.data || []).map(m => [m.name, m.values?.[0]?.value ?? null]));
+      return {
+        platform,
+        reach: null,
+        impressions: map.get('page_impressions') ?? null,
+        engagement: map.get('page_post_engagements') ?? null,
+        rawMetrics: Object.fromEntries(map)
+      };
+    }
+
+    if (platform === 'Instagram Business') {
+      const res = await graphJson(
+        `${graphBase}/${externalAccountId}/insights?metric=reach,impressions&period=day&access_token=${encodeURIComponent(accessToken)}`
+      );
+      const map = new Map((res.data || []).map(m => [m.name, m.values?.[0]?.value ?? null]));
+      return {
+        platform,
+        reach: map.get('reach') ?? null,
+        impressions: map.get('impressions') ?? null,
+        engagement: null,
+        rawMetrics: Object.fromEntries(map)
+      };
+    }
+
+    throw new Error(`Live insights not supported for "${platform}".`);
+  }
+
+  async function revokeAccess({ accessToken }) {
+    if (!accessToken) return { revoked: false };
+    try {
+      const graphBase = getGraphBase();
+      await graphJson(`${graphBase}/me/permissions?access_token=${encodeURIComponent(accessToken)}`, {
+        method: 'DELETE'
+      });
+      return { revoked: true };
+    } catch {
+      return { revoked: false };
+    }
+  }
+
+  return {
+    exchangeUnifiedInstagramCode,
+    exchangeFacebookPagesCode,
+    publishLivePost,
+    fetchLiveAccountInsights,
+    revokeAccess
+  };
+}
