@@ -2,22 +2,22 @@
   command = "npm --prefix client ci && npm --prefix client run build"
   publish = "client/dist"
 
-# Replace REPLACE_WITH_RENDER_BACKEND_DOMAIN with your actual Render backend domain (e.g. brandpilot-api.onrender.com)
+# Replace brandpilot-api-xwsc.onrender.com with your actual Render backend domain (e.g. brandpilot-api.onrender.com)
 [[redirects]]
   from = "/api/*"
-  to = "https://REPLACE_WITH_RENDER_BACKEND_DOMAIN/api/:splat"
+  to = "https://brandpilot-api-xwsc.onrender.com/api/:splat"
   status = 200
   force = true
 
 [[redirects]]
   from = "/demo-assets/*"
-  to = "https://REPLACE_WITH_RENDER_BACKEND_DOMAIN/demo-assets/:splat"
+  to = "https://brandpilot-api-xwsc.onrender.com/demo-assets/:splat"
   status = 200
   force = true
 
 [[redirects]]
   from = "/media/*"
-  to = "https://REPLACE_WITH_RENDER_BACKEND_DOMAIN/media/:splat"
+  to = "https://brandpilot-api-xwsc.onrender.com/media/:splat"
   status = 200
   force = true
 
