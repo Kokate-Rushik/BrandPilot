@@ -1,0 +1,806 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics — BrandPilot</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="595bb166f579f297===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#A6533D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#8F4531',
+        'primary-tint': '#F9EBE7',
+        'on-primary-tint': '#6E3222',
+        'background': '#F7F5F2',
+        'on-background': '#181615',
+        'surface': '#FFFFFF',
+        'on-surface': '#181615',
+        'surface-subtle': '#EFECE6',
+        'on-surface-subtle': '#3D3833',
+        'sidebar': '#1C1917',
+        'on-sidebar': '#F7F5F2',
+        'sidebar-muted': '#A8A29E',
+        'sidebar-border': '#2E2A27',
+        'sidebar-hover': '#292524',
+        'text-muted': '#5C554E',
+        'border': '#E5E0D8',
+        'success-bg': '#E6F4EC',
+        'on-success-bg': '#165B38',
+        'success-border': '#B7DFC8',
+        'error-bg': '#FCEAEA',
+        'on-error-bg': '#991B1B',
+        'error-border': '#F5C2C2',
+        'warning-bg': '#FEF5E1',
+        'on-warning-bg': '#78350F',
+        'warning-border': '#F5DDA9',
+        'neutral-pill': '#EFECE6',
+        'on-neutral-pill': '#3D3833',
+      },
+      borderRadius: {
+        'control': '8px',
+        'card': '12px',
+        'pill': '9999px',
+      },
+      spacing: {
+        'cell-x': '12px',
+        'cell-y': '12px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'page-x': '24px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '21px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&amp;family=Lato:wght@400;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Top Header (Tablet & Mobile) -->
+    <div class="lg:hidden bg-sidebar text-on-sidebar border-b border-sidebar-border px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-control bg-primary flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 17L10 7L15 13L20 6" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+            <circle cx="20" cy="6" r="2" fill="#FFFFFF"></circle>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-title text-title-md text-on-sidebar leading-tight" data-design-text-token="title-md">BrandPilot</span>
+          <span class="font-body text-label-sm text-sidebar-muted" data-design-text-token="label-sm">Acme Roasters Demo Co.</span>
+        </div>
+      </div>
+      <button type="button" onclick="toggleMobileNav()" aria-label="Toggle navigation menu" aria-expanded="false" id="mobile-menu-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-sidebar-hover border border-sidebar-border text-on-sidebar font-label text-label-md">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu</span>
+        <span data-design-text-token="label-md">Menu</span>
+      </button>
+    </div>
+
+    <!-- Left Charcoal Sidebar (240px fixed on desktop, collapsible drawer on mobile) -->
+    <aside id="sidebar-drawer" class="hidden lg:flex w-full lg:w-[240px] lg:shrink-0 bg-sidebar text-on-sidebar border-b lg:border-b-0 lg:border-r border-sidebar-border flex-col justify-between">
+      <div>
+        <!-- Brand Lockup (Desktop) -->
+        <div class="hidden lg:flex px-5 py-5 border-b border-sidebar-border items-center gap-3">
+          <div class="w-9 h-9 rounded-control bg-primary flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M4 17L10 7L15 13L20 6" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+              <circle cx="20" cy="6" r="2" fill="#FFFFFF"></circle>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-title text-title-md text-on-sidebar leading-tight" data-design-text-token="title-md">BrandPilot</span>
+            <span class="font-body text-label-sm text-sidebar-muted" data-design-text-token="label-sm">Marketing Portal</span>
+          </div>
+        </div>
+
+        <!-- Customer Navigation Items -->
+        <nav aria-label="Customer Portal navigation" class="p-3 flex flex-col gap-1">
+          <a href="#overview" class="flex items-center gap-2.5 px-3 py-2 rounded-control text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Overview</span>
+          </a>
+          <a href="#analytics" aria-current="page" class="flex items-center gap-2.5 px-3 py-2 rounded-control bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">analytics</span>
+            <span data-design-text-token="label-lg">Analytics</span>
+          </a>
+          <a href="#reports" class="flex items-center gap-2.5 px-3 py-2 rounded-control text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">summarize</span>
+            <span data-design-text-token="label-lg">Reports</span>
+          </a>
+          <a href="#planning" class="flex items-center gap-2.5 px-3 py-2 rounded-control text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg">Planning</span>
+          </a>
+          <a href="#campaigns" class="flex items-center gap-2.5 px-3 py-2 rounded-control text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">campaign</span>
+            <span data-design-text-token="label-lg">Campaigns</span>
+          </a>
+          <a href="#ads" class="flex items-center gap-2.5 px-3 py-2 rounded-control text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">ads_click</span>
+            <span data-design-text-token="label-lg">Ads</span>
+          </a>
+          <a href="#marketplace" class="flex items-center gap-2.5 px-3 py-2 rounded-control text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">storefront</span>
+            <span data-design-text-token="label-lg">Services Marketplace</span>
+          </a>
+          <a href="#orders" class="flex items-center gap-2.5 px-3 py-2 rounded-control text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg">My Orders</span>
+          </a>
+          <a href="#billing" class="flex items-center gap-2.5 px-3 py-2 rounded-control text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">payments</span>
+            <span data-design-text-token="label-lg">Billing</span>
+          </a>
+          <a href="#settings" class="flex items-center gap-2.5 px-3 py-2 rounded-control text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg">Accounts &amp; Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: User & Sign Out -->
+      <div class="p-4 border-t border-sidebar-border flex flex-col gap-3">
+        <div class="flex flex-col gap-0.5">
+          <span class="font-label text-label-lg text-on-sidebar" data-design-text-token="label-lg">Elena Vance</span>
+          <span class="font-body text-body-sm text-sidebar-muted" data-design-text-token="body-sm">Acme Roasters Demo Co.</span>
+        </div>
+        <button data-component-id="button-sidebar-secondary" data-component-type="button" data-component-variant="sidebar-secondary" type="button" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-control bg-sidebar-hover text-on-sidebar border border-sidebar-border font-label text-label-lg transition-colors duration-state-change hover:border-sidebar-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-lg">Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Analytics Workspace -->
+    <main class="flex-1 min-w-0">
+      <div class="max-w-[1200px] mx-auto px-page-x py-6 flex flex-col gap-4">
+        <!-- 2. Top Header Row -->
+        <header class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-primary uppercase tracking-widest" data-design-text-token="label-sm">PERFORMANCE</span>
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Analytics</h1>
+            <p class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Track account and post performance across your connected channels.</p>
+          </div>
+
+          <!-- Right Action Group: Segmented Data Source Toggle -->
+          <div class="flex flex-wrap items-center gap-3">
+            <div role="tablist" aria-label="Analytics data source" class="inline-flex items-center p-1 rounded-pill bg-surface-subtle border border-border">
+              <button type="button" role="tab" id="source-sample-btn" aria-selected="false" onclick="setSource(&#39;sample&#39;)" class="px-3.5 py-1.5 rounded-pill text-text-muted font-label text-label-md transition-colors duration-state-change hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span data-design-text-token="label-md">Sample Data</span>
+              </button>
+              <button type="button" role="tab" id="source-live-btn" aria-selected="true" onclick="setSource(&#39;live&#39;)" class="px-3.5 py-1.5 rounded-pill bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span data-design-text-token="label-md">Live Insights</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Compact Status Strip -->
+        <div id="status-strip-live" role="status" class="w-full px-3.5 py-2 rounded-control bg-success-bg text-on-success-bg border border-success-border flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">check_circle</span>
+            <span id="live-sync-text" class="font-body text-body-sm" data-design-text-token="body-sm">Last synced <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">2026-12-23 04:10 UTC</span> via Meta Graph API</span>
+          </div>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Live Insights</span>
+        </div>
+
+        <div id="status-strip-sample" role="status" hidden class="w-full px-3.5 py-2 rounded-control bg-warning-bg text-on-warning-bg border border-warning-border flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">info</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Sample Data: Showing sample metrics. Live platform insights are tracked separately.</span>
+          </div>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Simulated Demo</span>
+        </div>
+
+        <!-- Inline Filter Bar -->
+        <section aria-label="Analytics filters" class="bg-surface border border-border rounded-card px-3 py-2.5 shadow-[0_1px_2px_rgba(24,22,21,0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Platform Dropdown -->
+            <label class="flex items-center gap-2">
+              <span class="font-label text-label-md text-text-muted" data-design-text-token="label-md">Platform:</span>
+              <select id="platform-filter" onchange="applyFilters()" class="rounded-control border border-border bg-background px-2.5 py-1.5 font-body text-body-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                <option value="all">All</option>
+                <option value="facebook">Facebook Pages</option>
+                <option value="instagram">Instagram Business</option>
+              </select>
+            </label>
+
+            <!-- Start Date -->
+            <label class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-text-muted" aria-hidden="true">calendar_today</span>
+              <input id="start-date" type="date" value="2026-12-10" onchange="applyFilters()" aria-label="Start date" class="rounded-control border border-border bg-background px-2.5 py-1.5 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+            </label>
+
+            <span class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">to</span>
+
+            <!-- End Date -->
+            <label class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-text-muted" aria-hidden="true">calendar_today</span>
+              <input id="end-date" type="date" value="2026-12-23" onchange="applyFilters()" aria-label="End date" class="rounded-control border border-border bg-background px-2.5 py-1.5 font-mono text-mono-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+            </label>
+
+            <button type="button" onclick="resetFilters()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-control text-text-muted hover:text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">restart_alt</span>
+              <span data-design-text-token="label-md">Reset</span>
+            </button>
+          </div>
+
+          <!-- View State Switcher (Populated / Empty / Loading) -->
+          <div class="flex items-center gap-1.5 border-t sm:border-t-0 pt-2 sm:pt-0 border-border">
+            <span class="font-label text-label-sm text-text-muted" data-design-text-token="label-sm">State:</span>
+            <button type="button" onclick="setViewState(&#39;populated&#39;)" id="state-populated-btn" class="px-2 py-1 rounded-control bg-primary-tint text-on-primary-tint font-label text-label-sm">Populated</button>
+            <button type="button" onclick="setViewState(&#39;empty&#39;)" id="state-empty-btn" class="px-2 py-1 rounded-control text-text-muted hover:bg-surface-subtle font-label text-label-sm">Empty</button>
+            <button type="button" onclick="setViewState(&#39;loading&#39;)" id="state-loading-btn" class="px-2 py-1 rounded-control text-text-muted hover:bg-surface-subtle font-label text-label-sm">Loading</button>
+          </div>
+        </section>
+
+        <!-- POPULATED DASHBOARD VIEW -->
+        <div id="dashboard-populated" class="flex flex-col gap-5">
+          <!-- Row 1: 4-Column KPI Summary Strip -->
+          <section aria-label="KPI summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+            <!-- KPI 1: Reach -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-border rounded-card p-4 shadow-[0_1px_3px_rgba(24,22,21,0.05)] flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-text-muted uppercase tracking-wider" data-design-text-token="label-md">Reach</span>
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">visibility</span>
+              </div>
+              <div id="kpi-reach-value" class="font-display text-display-lg text-on-surface tabular-nums" data-design-text-token="display-lg">18,420</div>
+              <span id="kpi-reach-meta" class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Instagram Business · Live</span>
+            </article>
+
+            <!-- KPI 2: Impressions -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-border rounded-card p-4 shadow-[0_1px_3px_rgba(24,22,21,0.05)] flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-text-muted uppercase tracking-wider" data-design-text-token="label-md">Impressions</span>
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">trending_up</span>
+              </div>
+              <div id="kpi-impressions-value" class="font-display text-display-lg text-on-surface tabular-nums" data-design-text-token="display-lg">42,890</div>
+              <span id="kpi-impressions-meta" class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Facebook + Instagram · Live</span>
+            </article>
+
+            <!-- KPI 3: Engagement -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-border rounded-card p-4 shadow-[0_1px_3px_rgba(24,22,21,0.05)] flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-text-muted uppercase tracking-wider" data-design-text-token="label-md">Engagement</span>
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">thumb_up</span>
+              </div>
+              <div id="kpi-engagement-value" class="font-display text-display-lg text-on-surface tabular-nums" data-design-text-token="display-lg">2,140</div>
+              <span id="kpi-engagement-meta" class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Facebook Pages · Live</span>
+            </article>
+
+            <!-- KPI 4: Published Posts -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-border rounded-card p-4 shadow-[0_1px_3px_rgba(24,22,21,0.05)] flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-text-muted uppercase tracking-wider" data-design-text-token="label-md">Published Posts</span>
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">post_add</span>
+              </div>
+              <div id="kpi-posts-value" class="font-display text-display-lg text-on-surface tabular-nums" data-design-text-token="display-lg">14</div>
+              <span id="kpi-posts-meta" class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Active source: Live Insights</span>
+            </article>
+          </section>
+
+          <!-- Row 2: Primary Visualizations (8-col + 4-col split on desktop) -->
+          <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <!-- Left 8 cols: Performance Over Time -->
+            <article class="lg:col-span-8 bg-surface border border-border rounded-card p-5 shadow-[0_1px_3px_rgba(24,22,21,0.05)] flex flex-col justify-between gap-4">
+              <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Performance Over Time</h2>
+                  <p class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Daily snapshots across the selected date window</p>
+                </div>
+                <div role="tablist" aria-label="Trend chart metric" class="inline-flex items-center p-1 rounded-pill bg-surface-subtle border border-border self-start sm:self-auto">
+                  <button type="button" onclick="setChartMetric(&#39;impressions&#39;)" id="metric-impressions" class="px-3 py-1 rounded-pill bg-primary text-on-primary font-label text-label-sm">Impressions</button>
+                  <button type="button" onclick="setChartMetric(&#39;reach&#39;)" id="metric-reach" class="px-3 py-1 rounded-pill text-text-muted font-label text-label-sm hover:text-on-surface">Reach</button>
+                  <button type="button" onclick="setChartMetric(&#39;engagement&#39;)" id="metric-engagement" class="px-3 py-1 rounded-pill text-text-muted font-label text-label-sm hover:text-on-surface">Engagement</button>
+                </div>
+              </header>
+
+              <!-- Interactive SVG Chart Container -->
+              <div class="relative w-full">
+                <div id="chart-tooltip" hidden class="absolute z-10 pointer-events-none bg-sidebar text-on-sidebar px-3 py-2 rounded-control border border-sidebar-border shadow-md flex flex-col gap-0.5">
+                  <span id="tt-date" class="font-mono text-mono-sm text-sidebar-muted">2026-12-18</span>
+                  <span id="tt-impressions" class="font-body text-body-sm tabular-nums">Impressions: 4,120</span>
+                  <span id="tt-reach" class="font-body text-body-sm tabular-nums">Reach: 1,890</span>
+                  <span id="tt-engagement" class="font-body text-body-sm tabular-nums">Engagement: 215</span>
+                </div>
+                <svg id="trend-svg" viewBox="0 0 680 220" class="w-full h-[220px] overflow-visible" role="img" aria-label="Daily performance trend chart">
+                  <!-- Horizontal gridlines rendered via JS -->
+                </svg>
+              </div>
+            </article>
+
+            <!-- Right 4 cols: Channel Comparison -->
+            <article class="lg:col-span-4 bg-surface border border-border rounded-card p-5 shadow-[0_1px_3px_rgba(24,22,21,0.05)] flex flex-col justify-between gap-4">
+              <header>
+                <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Channel Comparison</h2>
+                <p class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Facebook Pages vs. Instagram Business</p>
+              </header>
+
+              <div id="channel-comparison-body" class="flex flex-col gap-4">
+                <!-- Impressions Comparison -->
+                <div class="flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Impressions</span>
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between text-body-sm">
+                      <span class="text-text-muted">Facebook Pages</span>
+                      <span id="cc-fb-imp" class="font-mono text-mono-sm text-on-surface tabular-nums">19,450</span>
+                    </div>
+                    <div class="w-full h-2 rounded-pill bg-surface-subtle overflow-hidden">
+                      <div id="cc-fb-imp-bar" class="h-full bg-primary rounded-pill" style="width: 45%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-body-sm mt-1">
+                      <span class="text-text-muted">Instagram Business</span>
+                      <span id="cc-ig-imp" class="font-mono text-mono-sm text-on-surface tabular-nums">23,440</span>
+                    </div>
+                    <div class="w-full h-2 rounded-pill bg-surface-subtle overflow-hidden">
+                      <div id="cc-ig-imp-bar" class="h-full bg-sidebar rounded-pill" style="width: 55%"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Reach Comparison -->
+                <div class="flex flex-col gap-2 pt-3 border-t border-border">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Reach</span>
+                  <div class="flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between text-body-sm">
+                      <span class="text-text-muted">Facebook Pages</span>
+                      <span id="cc-fb-reach" class="inline-flex items-center px-2 py-0.5 rounded-pill bg-neutral-pill text-text-muted italic font-body text-label-sm">Unavailable</span>
+                    </div>
+                    <div class="flex items-center justify-between text-body-sm mt-1">
+                      <span class="text-text-muted">Instagram Business</span>
+                      <span id="cc-ig-reach" class="font-mono text-mono-sm text-on-surface tabular-nums">18,420</span>
+                    </div>
+                    <div class="w-full h-2 rounded-pill bg-surface-subtle overflow-hidden">
+                      <div id="cc-ig-reach-bar" class="h-full bg-sidebar rounded-pill" style="width: 100%"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Engagement Comparison -->
+                <div class="flex flex-col gap-2 pt-3 border-t border-border">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Engagement</span>
+                  <div class="flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between text-body-sm">
+                      <span class="text-text-muted">Facebook Pages</span>
+                      <span id="cc-fb-eng" class="font-mono text-mono-sm text-on-surface tabular-nums">2,140</span>
+                    </div>
+                    <div class="w-full h-2 rounded-pill bg-surface-subtle overflow-hidden">
+                      <div id="cc-fb-eng-bar" class="h-full bg-primary rounded-pill" style="width: 100%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-body-sm mt-1">
+                      <span class="text-text-muted">Instagram Business</span>
+                      <span id="cc-ig-eng" class="inline-flex items-center px-2 py-0.5 rounded-pill bg-neutral-pill text-text-muted italic font-body text-label-sm">Unavailable</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </section>
+
+          <!-- Row 3: Post-Level Publishing Log & Platform Definitions (7-col + 5-col split) -->
+          <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left 7 cols: Published Content Log -->
+            <article class="lg:col-span-7 bg-surface border border-border rounded-card p-5 shadow-[0_1px_3px_rgba(24,22,21,0.05)] flex flex-col gap-4">
+              <header class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Published Content Log</h2>
+                  <p class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Recent posts recorded for the active data source</p>
+                </div>
+                <span id="log-count-pill" class="px-2.5 py-0.5 rounded-pill bg-neutral-pill text-on-neutral-pill font-mono text-mono-sm" data-design-text-token="mono-sm">4 shown</span>
+              </header>
+
+              <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto border border-border rounded-control">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-border bg-surface-subtle">
+                      <th scope="col" class="px-cell-x py-2.5 font-label text-label-sm text-text-muted uppercase tracking-wider">Platform</th>
+                      <th scope="col" class="px-cell-x py-2.5 font-label text-label-sm text-text-muted uppercase tracking-wider">Caption</th>
+                      <th scope="col" class="px-cell-x py-2.5 font-label text-label-sm text-text-muted uppercase tracking-wider">External ID</th>
+                      <th scope="col" class="px-cell-x py-2.5 font-label text-label-sm text-text-muted uppercase tracking-wider text-right">Published</th>
+                    </tr>
+                  </thead>
+                  <tbody id="content-log-tbody" class="divide-y divide-border">
+                    <!-- Populated via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <!-- Right 5 cols: Platform Metric Definitions -->
+            <article class="lg:col-span-5 bg-surface border border-border rounded-card p-5 shadow-[0_1px_3px_rgba(24,22,21,0.05)] flex flex-col gap-4">
+              <header>
+                <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Platform Metric Definitions</h2>
+                <p class="font-body text-body-sm text-text-muted text-balance" data-design-text-token="body-sm">Exact endpoint fields and null-handling rules per source</p>
+              </header>
+
+              <!-- Definition Tabs -->
+              <div role="tablist" aria-label="Platform definitions" class="flex flex-wrap gap-1.5 border-b border-border pb-3">
+                <button type="button" onclick="setDefTab(&#39;fb&#39;)" id="def-tab-fb" class="px-3 py-1.5 rounded-control bg-primary text-on-primary font-label text-label-sm">Facebook Pages</button>
+                <button type="button" onclick="setDefTab(&#39;ig&#39;)" id="def-tab-ig" class="px-3 py-1.5 rounded-control bg-surface-subtle text-text-muted font-label text-label-sm hover:text-on-surface">Instagram Business</button>
+                <button type="button" onclick="setDefTab(&#39;sample&#39;)" id="def-tab-sample" class="px-3 py-1.5 rounded-control bg-surface-subtle text-text-muted font-label text-label-sm hover:text-on-surface">Sample</button>
+              </div>
+
+              <div id="def-panel-fb" class="flex flex-col gap-2.5">
+                <div class="p-3 rounded-control bg-background border border-border flex flex-col gap-1">
+                  <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">page_impressions</span>
+                  <p class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Total times content from your Facebook Page entered a person’s screen.</p>
+                </div>
+                <div class="p-3 rounded-control bg-background border border-border flex flex-col gap-1">
+                  <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">page_post_engagements</span>
+                  <p class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Reactions, comments, shares, and post clicks on Page posts.</p>
+                </div>
+                <div class="p-3 rounded-control bg-background border border-border flex flex-col gap-1">
+                  <span class="font-mono text-mono-sm text-text-muted italic" data-design-text-token="mono-sm">reach (Unavailable if omitted)</span>
+                  <p class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Displayed as Unavailable rather than 0 when omitted by the Page endpoint.</p>
+                </div>
+              </div>
+
+              <div id="def-panel-ig" hidden class="flex flex-col gap-2.5">
+                <div class="p-3 rounded-control bg-background border border-border flex flex-col gap-1">
+                  <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">reach</span>
+                  <p class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Unique Instagram accounts that saw your media at least once.</p>
+                </div>
+                <div class="p-3 rounded-control bg-background border border-border flex flex-col gap-1">
+                  <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">impressions</span>
+                  <p class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Total views of your Instagram Business posts and reels.</p>
+                </div>
+                <div class="p-3 rounded-control bg-background border border-border flex flex-col gap-1">
+                  <span class="font-mono text-mono-sm text-text-muted italic" data-design-text-token="mono-sm">engagement (Unavailable if omitted)</span>
+                  <p class="font-body text-body-sm text-text-muted" data-design-text-token="body-sm">Shown as Unavailable when account-level engagement is not returned.</p>
+                </div>
+              </div>
+
+              <div id="def-panel-sample" hidden class="flex flex-col gap-2.5">
+                <div class="p-3 rounded-control bg-warning-bg border border-warning-border flex flex-col gap-1">
+                  <span class="font-label text-label-md text-on-warning-bg" data-design-text-token="label-md">Simulated Demo Definitions</span>
+                  <p class="font-body text-body-sm text-on-warning-bg" data-design-text-token="body-sm">Sample metrics are pre-seeded locally to demonstrate reporting across Reach, Impressions, and Engagement without live OAuth connections.</p>
+                </div>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <!-- EMPTY STATE VIEW -->
+        <section id="dashboard-empty" hidden aria-label="Empty analytics state" class="bg-surface border border-border rounded-card p-10 shadow-[0_1px_3px_rgba(24,22,21,0.05)] flex flex-col items-center text-center gap-3">
+          <div class="w-12 h-12 rounded-pill bg-surface-subtle flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">query_stats</span>
+          </div>
+          <h2 id="empty-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">No live sync recorded yet.</h2>
+          <p id="empty-copy" class="font-body text-body-sm text-text-muted max-w-md" data-design-text-token="body-sm">Connect a Facebook Page or Instagram Business account in Accounts &amp; Settings, or schedule posts in Planning to populate analytics snapshots.</p>
+          <a href="#planning" class="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-control bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Go to Planning</span>
+          </a>
+        </section>
+
+        <!-- LOADING SKELETON VIEW -->
+        <section id="dashboard-loading" hidden aria-label="Loading analytics" class="flex flex-col gap-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="h-28 bg-surface border border-border rounded-card p-4 flex flex-col justify-between">
+              <div class="h-3 w-20 bg-surface-subtle rounded-control"></div>
+              <div class="h-7 w-28 bg-surface-subtle rounded-control"></div>
+              <div class="h-3 w-32 bg-surface-subtle rounded-control"></div>
+            </div>
+            <div class="h-28 bg-surface border border-border rounded-card p-4 flex flex-col justify-between">
+              <div class="h-3 w-24 bg-surface-subtle rounded-control"></div>
+              <div class="h-7 w-28 bg-surface-subtle rounded-control"></div>
+              <div class="h-3 w-32 bg-surface-subtle rounded-control"></div>
+            </div>
+            <div class="h-28 bg-surface border border-border rounded-card p-4 flex flex-col justify-between">
+              <div class="h-3 w-20 bg-surface-subtle rounded-control"></div>
+              <div class="h-7 w-24 bg-surface-subtle rounded-control"></div>
+              <div class="h-3 w-32 bg-surface-subtle rounded-control"></div>
+            </div>
+            <div class="h-28 bg-surface border border-border rounded-card p-4 flex flex-col justify-between">
+              <div class="h-3 w-28 bg-surface-subtle rounded-control"></div>
+              <div class="h-7 w-16 bg-surface-subtle rounded-control"></div>
+              <div class="h-3 w-32 bg-surface-subtle rounded-control"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 h-72 bg-surface border border-border rounded-card p-5 flex flex-col justify-between">
+              <div class="h-5 w-48 bg-surface-subtle rounded-control"></div>
+              <div class="h-44 w-full bg-surface-subtle rounded-control"></div>
+            </div>
+            <div class="lg:col-span-4 h-72 bg-surface border border-border rounded-card p-5 flex flex-col gap-4">
+              <div class="h-5 w-40 bg-surface-subtle rounded-control"></div>
+              <div class="h-10 w-full bg-surface-subtle rounded-control"></div>
+              <div class="h-10 w-full bg-surface-subtle rounded-control"></div>
+              <div class="h-10 w-full bg-surface-subtle rounded-control"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    var activeSource = 'live';
+    var activeMetric = 'impressions';
+    var activeState = 'populated';
+
+    var datasets = {
+      live: {
+        reach: '18,420', reachMeta: 'Instagram Business · Live',
+        impressions: '42,890', impressionsMeta: 'Facebook + Instagram · Live',
+        engagement: '2,140', engagementMeta: 'Facebook Pages · Live',
+        posts: '14', postsMeta: 'Active source: Live Insights',
+        fbImp: 19450, igImp: 23440,
+        fbReach: null, igReach: 18420,
+        fbEng: 2140, igEng: null,
+        snapshots: [
+          { date: '12-10', impressions: 4100, reach: 1820, engagement: 195 },
+          { date: '12-12', impressions: 5300, reach: 2340, engagement: 260 },
+          { date: '12-14', impressions: 4850, reach: 2110, engagement: 240 },
+          { date: '12-16', impressions: 6720, reach: 2980, engagement: 345 },
+          { date: '12-18', impressions: 7490, reach: 3150, engagement: 380 },
+          { date: '12-20', impressions: 6910, reach: 2890, engagement: 335 },
+          { date: '12-22', impressions: 7520, reach: 3130, engagement: 385 }
+        ],
+        logs: [
+          { platform: 'instagram', caption: 'Single-origin Ethiopian pour-over morning ritual.', id: 'IG-179948201', time: '2026-12-22 09:15' },
+          { platform: 'facebook', caption: 'Holiday roastery tasting hours & gift box pickup.', id: 'FB-884120934', time: '2026-12-21 14:30' },
+          { platform: 'instagram', caption: 'Behind the roast: dialing in our autumn espresso blend.', id: 'IG-179944118', time: '2026-12-19 11:00' },
+          { platform: 'facebook', caption: 'Wholesale partner spotlight: neighborhood cafes.', id: 'FB-884098211', time: '2026-12-17 16:45' }
+        ]
+      },
+      sample: {
+        reach: '12,640', reachMeta: 'Sample / Simulated',
+        impressions: '28,910', impressionsMeta: 'Sample / Simulated',
+        engagement: '1,680', engagementMeta: 'Sample / Simulated',
+        posts: '9', postsMeta: 'Active source: Sample Data',
+        fbImp: 13200, igImp: 15710,
+        fbReach: 5840, igReach: 6800,
+        fbEng: 790, igEng: 890,
+        snapshots: [
+          { date: '12-10', impressions: 3200, reach: 1410, engagement: 180 },
+          { date: '12-12', impressions: 3900, reach: 1720, engagement: 220 },
+          { date: '12-14', impressions: 3650, reach: 1590, engagement: 205 },
+          { date: '12-16', impressions: 4400, reach: 1940, engagement: 260 },
+          { date: '12-18', impressions: 4820, reach: 2100, engagement: 290 },
+          { date: '12-20', impressions: 4310, reach: 1890, engagement: 245 },
+          { date: '12-22', impressions: 4630, reach: 1990, engagement: 280 }
+        ],
+        logs: [
+          { platform: 'instagram', caption: '[Sample] Espresso subscription launch carousel.', id: 'SMP-IG-009', time: '2026-12-22 10:00' },
+          { platform: 'facebook', caption: '[Sample] Weekend tasting flight announcement.', id: 'SMP-FB-008', time: '2026-12-20 12:15' },
+          { platform: 'instagram', caption: '[Sample] Sustainability packaging update.', id: 'SMP-IG-007', time: '2026-12-18 09:30' }
+        ]
+      }
+    };
+
+    function toggleMobileNav() {
+      var drawer = document.getElementById('sidebar-drawer');
+      var btn = document.getElementById('mobile-menu-btn');
+      var isHidden = drawer.classList.contains('hidden');
+      if (isHidden) {
+        drawer.classList.remove('hidden');
+        drawer.classList.add('flex');
+        btn.setAttribute('aria-expanded', 'true');
+      } else {
+        drawer.classList.add('hidden');
+        drawer.classList.remove('flex');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    function setSource(src) {
+      activeSource = src;
+      var isLive = src === 'live';
+      document.getElementById('source-live-btn').setAttribute('aria-selected', String(isLive));
+      document.getElementById('source-sample-btn').setAttribute('aria-selected', String(!isLive));
+      document.getElementById('source-live-btn').className = isLive
+        ? 'px-3.5 py-1.5 rounded-pill bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+        : 'px-3.5 py-1.5 rounded-pill text-text-muted font-label text-label-md transition-colors duration-state-change hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+      document.getElementById('source-sample-btn').className = !isLive
+        ? 'px-3.5 py-1.5 rounded-pill bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+        : 'px-3.5 py-1.5 rounded-pill text-text-muted font-label text-label-md transition-colors duration-state-change hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+      document.getElementById('status-strip-live').hidden = !isLive;
+      document.getElementById('status-strip-sample').hidden = isLive;
+      renderDashboard();
+    }
+
+    function setViewState(state) {
+      activeState = state;
+      document.getElementById('dashboard-populated').hidden = state !== 'populated';
+      document.getElementById('dashboard-empty').hidden = state !== 'empty';
+      document.getElementById('dashboard-loading').hidden = state !== 'loading';
+      ['populated', 'empty', 'loading'].forEach(function(s) {
+        var b = document.getElementById('state-' + s + '-btn');
+        b.className = s === state
+          ? 'px-2 py-1 rounded-control bg-primary-tint text-on-primary-tint font-label text-label-sm'
+          : 'px-2 py-1 rounded-control text-text-muted hover:bg-surface-subtle font-label text-label-sm';
+      });
+      if (state === 'empty') {
+        document.getElementById('empty-heading').textContent = activeSource === 'live' ? 'No live sync recorded yet.' : 'No sample snapshots available.';
+      }
+    }
+
+    function setChartMetric(m) {
+      activeMetric = m;
+      ['impressions', 'reach', 'engagement'].forEach(function(k) {
+        var b = document.getElementById('metric-' + k);
+        b.className = k === m
+          ? 'px-3 py-1 rounded-pill bg-primary text-on-primary font-label text-label-sm'
+          : 'px-3 py-1 rounded-pill text-text-muted font-label text-label-sm hover:text-on-surface';
+      });
+      renderChart();
+    }
+
+    function setDefTab(tab) {
+      ['fb', 'ig', 'sample'].forEach(function(t) {
+        document.getElementById('def-panel-' + t).hidden = t !== tab;
+        document.getElementById('def-tab-' + t).className = t === tab
+          ? 'px-3 py-1.5 rounded-control bg-primary text-on-primary font-label text-label-sm'
+          : 'px-3 py-1.5 rounded-control bg-surface-subtle text-text-muted font-label text-label-sm hover:text-on-surface';
+      });
+    }
+
+    function applyFilters() { renderDashboard(); }
+    function resetFilters() {
+      document.getElementById('platform-filter').value = 'all';
+      document.getElementById('start-date').value = '2026-12-10';
+      document.getElementById('end-date').value = '2026-12-23';
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      var d = datasets[activeSource];
+      var platform = document.getElementById('platform-filter').value;
+      if (activeSource === 'live' && platform === 'facebook') {
+        document.getElementById('kpi-reach-value').innerHTML = '<span class="inline-flex items-center px-2.5 py-0.5 rounded-pill bg-neutral-pill text-text-muted italic font-body text-body-md">Unavailable</span>';
+        document.getElementById('kpi-reach-meta').textContent = 'Omitted by Page endpoint';
+        document.getElementById('kpi-impressions-value').textContent = d.fbImp.toLocaleString();
+        document.getElementById('kpi-impressions-meta').textContent = 'Facebook Pages · Live';
+        document.getElementById('kpi-engagement-value').textContent = d.fbEng.toLocaleString();
+        document.getElementById('kpi-engagement-meta').textContent = 'Facebook Pages · Live';
+      } else if (activeSource === 'live' && platform === 'instagram') {
+        document.getElementById('kpi-reach-value').textContent = d.igReach.toLocaleString();
+        document.getElementById('kpi-reach-meta').textContent = 'Instagram Business · Live';
+        document.getElementById('kpi-impressions-value').textContent = d.igImp.toLocaleString();
+        document.getElementById('kpi-impressions-meta').textContent = 'Instagram Business · Live';
+        document.getElementById('kpi-engagement-value').innerHTML = '<span class="inline-flex items-center px-2.5 py-0.5 rounded-pill bg-neutral-pill text-text-muted italic font-body text-body-md">Unavailable</span>';
+        document.getElementById('kpi-engagement-meta').textContent = 'Omitted by IG endpoint';
+      } else {
+        document.getElementById('kpi-reach-value').textContent = d.reach;
+        document.getElementById('kpi-reach-meta').textContent = d.reachMeta;
+        document.getElementById('kpi-impressions-value').textContent = d.impressions;
+        document.getElementById('kpi-impressions-meta').textContent = d.impressionsMeta;
+        document.getElementById('kpi-engagement-value').textContent = d.engagement;
+        document.getElementById('kpi-engagement-meta').textContent = d.engagementMeta;
+      }
+      document.getElementById('kpi-posts-value').textContent = d.posts;
+      document.getElementById('kpi-posts-meta').textContent = d.postsMeta;
+
+      var totalImp = d.fbImp + d.igImp;
+      document.getElementById('cc-fb-imp').textContent = d.fbImp.toLocaleString();
+      document.getElementById('cc-ig-imp').textContent = d.igImp.toLocaleString();
+      document.getElementById('cc-fb-imp-bar').style.width = Math.round((d.fbImp / totalImp) * 100) + '%';
+      document.getElementById('cc-ig-imp-bar').style.width = Math.round((d.igImp / totalImp) * 100) + '%';
+
+      document.getElementById('cc-fb-reach').outerHTML = d.fbReach === null
+        ? '<span id="cc-fb-reach" class="inline-flex items-center px-2 py-0.5 rounded-pill bg-neutral-pill text-text-muted italic font-body text-label-sm">Unavailable</span>'
+        : '<span id="cc-fb-reach" class="font-mono text-mono-sm text-on-surface tabular-nums">' + d.fbReach.toLocaleString() + '</span>';
+      document.getElementById('cc-ig-reach').textContent = d.igReach.toLocaleString();
+
+      document.getElementById('cc-fb-eng').textContent = d.fbEng.toLocaleString();
+      document.getElementById('cc-ig-eng').outerHTML = d.igEng === null
+        ? '<span id="cc-ig-eng" class="inline-flex items-center px-2 py-0.5 rounded-pill bg-neutral-pill text-text-muted italic font-body text-label-sm">Unavailable</span>'
+        : '<span id="cc-ig-eng" class="font-mono text-mono-sm text-on-surface tabular-nums">' + d.igEng.toLocaleString() + '</span>';
+
+      renderChart();
+      renderLogs(platform);
+    }
+
+    function renderChart() {
+      var svg = document.getElementById('trend-svg');
+      var pts = datasets[activeSource].snapshots;
+      var vals = pts.map(function(p) { return p[activeMetric]; });
+      var maxVal = Math.max.apply(null, vals) * 1.15;
+      var w = 680, h = 185, padL = 48, padR = 16, padT = 12;
+      var plotW = w - padL - padR;
+      var plotH = h - padT;
+      var html = '';
+      for (var i = 0; i <= 4; i++) {
+        var y = padT + (plotH / 4) * i;
+        var labelVal = Math.round(maxVal * (1 - i / 4));
+        html += '<line x1="' + padL + '" y1="' + y + '" x2="' + (w - padR) + '" y2="' + y + '" stroke="#E5E0D8" stroke-width="1" />';
+        html += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" fill="#5C554E" font-family="Spline Sans Mono, monospace" font-size="11">' + labelVal.toLocaleString() + '</text>';
+      }
+      var coords = pts.map(function(p, idx) {
+        var x = padL + (plotW / (pts.length - 1)) * idx;
+        var y = padT + plotH - (p[activeMetric] / maxVal) * plotH;
+        return { x: x, y: y, data: p };
+      });
+      var linePath = coords.map(function(c, idx) { return (idx === 0 ? 'M' : 'L') + c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ');
+      var areaPath = linePath + ' L' + coords[coords.length - 1].x.toFixed(1) + ',' + (padT + plotH) + ' L' + coords[0].x.toFixed(1) + ',' + (padT + plotH) + ' Z';
+      html += '<path d="' + areaPath + '" fill="#F9EBE7" opacity="0.8" />';
+      html += '<path d="' + linePath + '" fill="none" stroke="#A6533D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />';
+      coords.forEach(function(c, idx) {
+        html += '<text x="' + c.x.toFixed(1) + '" y="' + (h + 22) + '" text-anchor="middle" fill="#5C554E" font-family="Spline Sans Mono, monospace" font-size="11">' + c.data.date + '</text>';
+        html += '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="4.5" fill="#FFFFFF" stroke="#A6533D" stroke-width="2.5" class="cursor-pointer" onmouseenter="showTooltip(event,' + idx + ')" onmouseleave="hideTooltip()" />';
+      });
+      svg.innerHTML = html;
+    }
+
+    function showTooltip(evt, idx) {
+      var p = datasets[activeSource].snapshots[idx];
+      var tt = document.getElementById('chart-tooltip');
+      document.getElementById('tt-date').textContent = '2026-' + p.date;
+      document.getElementById('tt-impressions').textContent = 'Impressions: ' + p.impressions.toLocaleString();
+      document.getElementById('tt-reach').textContent = 'Reach: ' + p.reach.toLocaleString();
+      document.getElementById('tt-engagement').textContent = 'Engagement: ' + p.engagement.toLocaleString();
+      tt.style.left = Math.min(evt.offsetX + 12, 460) + 'px';
+      tt.style.top = Math.max(evt.offsetY - 60, 4) + 'px';
+      tt.hidden = false;
+    }
+    function hideTooltip() {
+      document.getElementById('chart-tooltip').hidden = true;
+    }
+
+    function renderLogs(platform) {
+      var rows = datasets[activeSource].logs.filter(function(r) {
+        return platform === 'all' || r.platform === platform;
+      });
+      document.getElementById('log-count-pill').textContent = rows.length + ' shown';
+      var tbody = document.getElementById('content-log-tbody');
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="px-cell-x py-6 text-center font-body text-body-sm text-text-muted">No published ' + activeSource + ' posts yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(function(r) {
+        var icon = r.platform === 'facebook'
+          ? '<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-pill bg-surface-subtle text-on-surface font-label text-label-sm">FB</span>'
+          : '<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-pill bg-primary-tint text-on-primary-tint font-label text-label-sm">IG</span>';
+        return '<tr class="hover:bg-background transition-colors duration-state-change">' +
+          '<td class="px-cell-x py-cell-y">' + icon + '</td>' +
+          '<td class="px-cell-x py-cell-y font-body text-body-sm text-on-surface max-w-[240px] truncate">' + r.caption + '</td>' +
+          '<td class="px-cell-x py-cell-y font-mono text-mono-sm text-text-muted">' + r.id + '</td>' +
+          '<td class="px-cell-x py-cell-y font-mono text-mono-sm text-text-muted text-right whitespace-nowrap">' + r.time + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    renderDashboard();
+  </script>
+
+
+</body></html>

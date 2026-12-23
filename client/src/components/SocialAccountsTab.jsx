@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-function PlatformIcon({ platform, size = 22 }) {
+function PlatformIcon({ platform, size = 28 }) {
   const p = String(platform || '').toLowerCase();
   if (p.includes('facebook')) {
     return (
@@ -60,41 +60,18 @@ function PlatformIcon({ platform, size = 22 }) {
   );
 }
 
-function parseCapabilities(account) {
-  if (account.mode !== 'live') return [];
-  let scopes = [];
-  try {
-    scopes = JSON.parse(account.scopes_json || '[]');
-  } catch {
-    scopes = [];
-  }
-  if (!Array.isArray(scopes) || scopes.length === 0) return [];
-  const caps = [];
-  if (scopes.some(s => s.includes('publish') || s.includes('manage_posts'))) caps.push('Publish');
-  if (scopes.some(s => s.includes('insights') || s.includes('read_engagement'))) caps.push('Insights');
-  if (scopes.some(s => s.includes('pages_show_list'))) caps.push('Page Management');
-  if (scopes.some(s => s.includes('basic'))) caps.push('Profile');
-  return caps;
-}
-
-function getAccountTypeLabel(account) {
-  if (account.mode !== 'live') return 'Simulated Profile';
-  if (account.platform === 'Facebook Pages') return 'Facebook Page';
-  if (account.platform === 'Instagram Business') return 'Instagram Professional';
-  return account.platform;
-}
-
-function getLiveStatusMeta(account) {
+function getConnectionStatus(account) {
+  if (!account) return null;
   if (account.mode !== 'live') {
-    return { label: 'Simulated', className: 'pill-warning' };
+    return { label: 'Simulated', pillClass: 'pill-warning', dotClass: 'is-warning' };
   }
   if (account.token_status === 'expired') {
-    return { label: 'Token Expired', className: 'pill-danger' };
+    return { label: 'Expired', pillClass: 'pill-danger', dotClass: 'is-danger' };
   }
   if (account.token_status === 'reauth_required') {
-    return { label: 'Reauth Required', className: 'pill-danger' };
+    return { label: 'Reauth Required', pillClass: 'pill-danger', dotClass: 'is-danger' };
   }
-  return { label: 'Live Connected', className: 'pill-success' };
+  return { label: 'Connected', pillClass: 'pill-success', dotClass: '' };
 }
 
 export default function SocialAccountsTab({
@@ -201,22 +178,6 @@ export default function SocialAccountsTab({
     if (onClearPendingSelection) onClearPendingSelection();
   }
 
-  async function syncAccount(id) {
-    onError('');
-    const res = await fetch(`/api/customer/social-accounts/${id}/sync`, {
-      method: 'POST',
-      headers: { 'X-CSRF-Token': csrfToken || '' }
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      onError(data.error || 'Failed to sync insights.');
-      await onRefresh();
-      return;
-    }
-    onNotify(`Synced live insights (${new Date(data.syncedAt).toLocaleString()}).`);
-    await onRefresh();
-  }
-
   async function disconnect(id) {
     onError('');
     const res = await fetch(`/api/customer/social-accounts/${id}`, {
@@ -235,15 +196,21 @@ export default function SocialAccountsTab({
   const fbReady = Boolean(metaStatus?.configured && metaStatus?.encryptionConfigured);
   const igReady = Boolean(metaStatus?.unifiedLoginConfigured && metaStatus?.encryptionConfigured);
 
+  function getAccountsForPlatform(matchPlatforms) {
+    const list = accounts.filter(a => matchPlatforms.includes(a.platform));
+    return [...list].sort((a, b) => (a.mode === 'live' ? -1 : 1) - (b.mode === 'live' ? -1 : 1));
+  }
+
   const platformCards = [
     {
       id: 'facebook',
       name: 'Facebook Pages',
-      subtitle: 'Connect Facebook Pages via official Meta Business authorization.',
+      subtitle: 'Publish posts and view Page insights via official Meta Business authorization.',
       enabled: true,
       ready: fbReady,
-      accent: '#1877F2',
-      flow: 'facebook'
+      flow: 'facebook',
+      connectLabel: 'Connect Facebook',
+      matchPlatforms: ['Facebook Pages']
     },
     {
       id: 'instagram',
@@ -251,309 +218,210 @@ export default function SocialAccountsTab({
       subtitle: 'Connect Business or Creator accounts (standalone or Page-linked).',
       enabled: true,
       ready: igReady,
-      accent: '#E1306C',
-      flow: 'instagram'
+      flow: 'instagram',
+      connectLabel: 'Connect Instagram',
+      matchPlatforms: ['Instagram Business']
     },
     {
       id: 'linkedin',
       name: 'LinkedIn',
-      subtitle: 'Company Pages & personal profiles',
+      subtitle: 'Company Pages and professional publishing.',
       enabled: false,
-      accent: '#0A66C2'
+      matchPlatforms: ['LinkedIn']
     },
     {
       id: 'youtube',
       name: 'YouTube',
-      subtitle: 'Channel publishing & video analytics',
+      subtitle: 'Channel publishing and video performance analytics.',
       enabled: false,
-      accent: '#FF0000'
+      matchPlatforms: ['YouTube']
     },
     {
       id: 'x',
       name: 'X',
-      subtitle: 'Posts & audience insights',
+      subtitle: 'Posts and audience engagement insights.',
       enabled: false,
-      accent: '#111827'
+      matchPlatforms: ['X']
     }
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {pendingData && (
-        <div
-          className="card"
-          style={{
-            borderColor: 'var(--brand-primary)',
-            boxShadow: '0 8px 24px rgba(166, 83, 61, 0.12)'
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-            <div>
-              <span className="pill pill-success" style={{ marginBottom: 8 }}>Authorization Complete</span>
-              <h3 className="font-display" style={{ margin: '4px 0', fontSize: 20 }}>
-                Select Accounts to Connect
-              </h3>
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
-                Choose which authorized {pendingData.flow === 'facebook' ? 'Facebook Pages' : 'Instagram Professional accounts'} to add to your workspace.
-              </p>
-            </div>
-          </div>
+    <>
+      <div className="social-platform-grid">
+        {platformCards.map(card => {
+          const matching = getAccountsForPlatform(card.matchPlatforms);
+          const primaryAccount = matching[0] || null;
+          const extraCount = matching.length > 1 ? matching.length - 1 : 0;
+          const status = getConnectionStatus(primaryAccount);
+          const isConnecting = connectingFlow === card.flow;
+          const needsReauth = primaryAccount?.mode === 'live' &&
+            (primaryAccount.token_status === 'reauth_required' || primaryAccount.token_status === 'expired');
 
-          <form onSubmit={confirmPendingSelection} style={{ marginTop: 14 }}>
-            {(pendingData.accounts || []).length === 0 ? (
-              <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                No eligible accounts or pages were returned by Meta for this authorization.
-              </p>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 10 }}>
-                {pendingData.accounts.map(acc => {
-                  const checked = selectedIds.includes(acc.externalAccountId);
-                  return (
-                    <label
-                      key={`${acc.platform}-${acc.externalAccountId}`}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 12,
-                        padding: '12px 14px',
-                        borderRadius: 10,
-                        border: `1.5px solid ${checked ? 'var(--brand-primary)' : 'var(--border)'}`,
-                        background: checked ? 'var(--surface-muted)' : 'var(--surface)',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => togglePendingAccount(acc.externalAccountId)}
-                      />
-                      <PlatformIcon platform={acc.platform} size={26} />
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 600, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {acc.handle}
-                        </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                          {acc.accountType || acc.platform}
-                        </div>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={submittingSelection || selectedIds.length === 0}
-              >
-                {submittingSelection ? 'Connecting...' : `Connect Selected (${selectedIds.length})`}
-              </button>
-              <button type="button" className="btn" onClick={cancelPendingSelection}>
-                Cancel
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Platform Selection Grid */}
-      <div className="card">
-        <div style={{ marginBottom: 14 }}>
-          <h3 className="font-display" style={{ margin: 0, fontSize: 20 }}>Connect a Social Platform</h3>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
-            Select a platform to authenticate directly through its official authorization flow.
-          </p>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-            gap: 14
-          }}
-        >
-          {platformCards.map(card => {
-            const isConnecting = connectingFlow === card.flow;
-            if (!card.enabled) {
-              return (
-                <div
-                  key={card.id}
-                  aria-disabled="true"
-                  style={{
-                    border: '1px solid var(--border)',
-                    borderRadius: 12,
-                    padding: 16,
-                    background: 'var(--surface-muted)',
-                    opacity: 0.56,
-                    cursor: 'not-allowed',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: 12
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <PlatformIcon platform={card.name} size={28} />
-                      <strong style={{ fontSize: 15 }}>{card.name}</strong>
+          if (!card.enabled && !primaryAccount) {
+            return (
+              <div key={card.id} className="social-platform-card is-disabled" aria-disabled="true">
+                <div>
+                  <div className="social-platform-card-head" style={{ marginBottom: 10 }}>
+                    <div className="social-platform-card-title">
+                      <PlatformIcon platform={card.name} />
+                      <strong>{card.name}</strong>
                     </div>
                     <span className="pill">Coming Soon</span>
                   </div>
-                  <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-muted)' }}>{card.subtitle}</p>
+                  <p className="social-platform-card-desc">{card.subtitle}</p>
                 </div>
-              );
-            }
+                <div className="social-platform-card-footer">
+                  <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Integration planned</span>
+                </div>
+              </div>
+            );
+          }
 
-            return (
-              <div
-                key={card.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => !isConnecting && startMetaOAuth(card.flow)}
-                onKeyDown={e => {
-                  if ((e.key === 'Enter' || e.key === ' ') && !isConnecting) {
-                    e.preventDefault();
-                    startMetaOAuth(card.flow);
-                  }
-                }}
-                style={{
-                  border: `1px solid var(--border)`,
-                  borderTop: `3px solid ${card.accent}`,
-                  borderRadius: 12,
-                  padding: 16,
-                  background: 'var(--surface)',
-                  cursor: isConnecting ? 'wait' : 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                  transition: 'border-color 0.15s ease, box-shadow 0.15s ease'
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 8 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <PlatformIcon platform={card.name} size={28} />
-                      <strong style={{ fontSize: 15 }}>{card.name}</strong>
-                    </div>
-                    {!card.ready && metaStatus && (
-                      <span className="pill pill-warning">Setup Required</span>
-                    )}
+          return (
+            <div
+              key={card.id}
+              className={`social-platform-card ${!primaryAccount && card.enabled ? 'is-interactive' : ''}`}
+            >
+              <div>
+                <div className="social-platform-card-head" style={{ marginBottom: 10 }}>
+                  <div className="social-platform-card-title">
+                    <PlatformIcon platform={card.name} />
+                    <strong>{card.name}</strong>
                   </div>
-                  <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-muted)', lineHeight: 1.45 }}>
-                    {card.subtitle}
-                  </p>
+                  {status ? (
+                    <span className={`pill ${status.pillClass}`}>{status.label}</span>
+                  ) : !card.ready && metaStatus ? (
+                    <span className="pill pill-warning">Setup Required</span>
+                  ) : null}
                 </div>
+                <p className="social-platform-card-desc">{card.subtitle}</p>
+              </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
+              <div className="social-platform-card-footer">
+                {primaryAccount ? (
+                  <>
+                    <div className="social-connected-identity" title={primaryAccount.handle}>
+                      <span className={`social-status-dot ${status.dotClass}`} />
+                      <span className="social-connected-handle">
+                        {primaryAccount.handle}
+                        {extraCount > 0 ? ` (+${extraCount})` : ''}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                      {needsReauth && (
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          style={{ padding: '6px 10px', fontSize: 12 }}
+                          onClick={() => startMetaOAuth(card.flow)}
+                        >
+                          Reconnect
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ padding: '6px 10px', fontSize: 12 }}
+                        onClick={() => disconnect(primaryAccount.id)}
+                      >
+                        Disconnect
+                      </button>
+                    </div>
+                  </>
+                ) : (
                   <button
                     type="button"
                     className="btn btn-primary"
                     disabled={isConnecting}
-                    onClick={e => {
-                      e.stopPropagation();
-                      startMetaOAuth(card.flow);
-                    }}
+                    onClick={() => startMetaOAuth(card.flow)}
                     style={{ width: '100%' }}
                   >
-                    {isConnecting ? 'Redirecting...' : `Connect ${card.id === 'facebook' ? 'Facebook' : 'Instagram'}`}
+                    {isConnecting ? 'Redirecting...' : card.connectLabel}
                   </button>
-                </div>
+                )}
               </div>
-            );
-          })}
-        </div>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Connected Accounts */}
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
-          <div>
-            <h3 className="font-display" style={{ margin: 0, fontSize: 20 }}>Connected Accounts</h3>
-            <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
-              Active live platform connections and existing simulated workspace profiles.
-            </p>
-          </div>
-          <span className="pill">{accounts.length} total</span>
-        </div>
+      {/* Compact Modal for OAuth Account Selection */}
+      {pendingData && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="oauth-select-title">
+          <div className="modal-shell" style={{ maxWidth: 480 }}>
+            <div className="modal-header">
+              <div>
+                <h3 id="oauth-select-title" className="font-display" style={{ margin: 0, fontSize: 20 }}>
+                  Select Account to Connect
+                </h3>
+                <p style={{ margin: '2px 0 0', fontSize: 12.5, color: 'var(--text-muted)' }}>
+                  Confirm which {pendingData.flow === 'facebook' ? 'Facebook Page' : 'Instagram Professional account'} to add.
+                </p>
+              </div>
+              <button type="button" className="btn" onClick={cancelPendingSelection} aria-label="Close">
+                Close
+              </button>
+            </div>
 
-        {accounts.length === 0 ? (
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
-            No social accounts connected yet. Select Facebook Pages or Instagram Professional above to begin.
-          </p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Account</th>
-                  <th>Type</th>
-                  <th>Status</th>
-                  <th>Capabilities</th>
-                  <th>Last Sync</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {accounts.map(a => {
-                  const statusMeta = getLiveStatusMeta(a);
-                  const capabilities = parseCapabilities(a);
-                  return (
-                    <tr key={a.id}>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <PlatformIcon platform={a.platform} size={24} />
-                          <div>
-                            <div style={{ fontWeight: 600 }}>{a.handle}</div>
-                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{a.platform}</div>
+            <form onSubmit={confirmPendingSelection}>
+              <div style={{ padding: '16px 22px', maxHeight: '55vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {(pendingData.accounts || []).length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+                    No eligible accounts or pages were returned by Meta for this authorization.
+                  </p>
+                ) : (
+                  pendingData.accounts.map(acc => {
+                    const checked = selectedIds.includes(acc.externalAccountId);
+                    return (
+                      <label
+                        key={`${acc.platform}-${acc.externalAccountId}`}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 12,
+                          padding: '10px 12px',
+                          borderRadius: 10,
+                          border: `1.5px solid ${checked ? 'var(--brand-primary)' : 'var(--border)'}`,
+                          background: checked ? 'var(--brand-primary-tint)' : 'var(--surface)',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => togglePendingAccount(acc.externalAccountId)}
+                        />
+                        <PlatformIcon platform={acc.platform} size={26} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {acc.handle}
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                            {acc.accountType || acc.platform}
                           </div>
                         </div>
-                      </td>
-                      <td style={{ fontSize: 13 }}>{getAccountTypeLabel(a)}</td>
-                      <td>
-                        <span className={`pill ${statusMeta.className}`}>
-                          {statusMeta.label}
-                        </span>
-                      </td>
-                      <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        {capabilities.length > 0 ? capabilities.join(' · ') : '—'}
-                      </td>
-                      <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        {a.mode === 'live'
-                          ? (a.last_synced_at ? new Date(a.last_synced_at).toLocaleString() : 'Not synced yet')
-                          : 'Simulated'}
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                          {a.mode === 'live' && (a.token_status === 'reauth_required' || a.token_status === 'expired') && (
-                            <button
-                              type="button"
-                              className="btn btn-primary"
-                              onClick={() => startMetaOAuth(a.platform === 'Facebook Pages' ? 'facebook' : 'instagram')}
-                            >
-                              Reconnect
-                            </button>
-                          )}
-                          {a.mode === 'live' && (
-                            <button type="button" className="btn" onClick={() => syncAccount(a.id)}>
-                              Sync Insights
-                            </button>
-                          )}
-                          <button type="button" className="btn" onClick={() => disconnect(a.id)}>
-                            Disconnect
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="modal-footer">
+                <button type="button" className="btn" onClick={cancelPendingSelection}>
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={submittingSelection || selectedIds.length === 0}
+                >
+                  {submittingSelection ? 'Connecting...' : `Connect Selected (${selectedIds.length})`}
+                </button>
+              </div>
+            </form>
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </>
   );
 }
