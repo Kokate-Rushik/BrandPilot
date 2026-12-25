@@ -108,7 +108,7 @@ export default function SocialAccountsTab({
           throw new Error(data.error || 'Could not load authorized accounts.');
         }
         setPendingData(data);
-        setSelectedIds((data.accounts || []).map(a => a.externalAccountId));
+        setSelectedIds((data.accounts || []).filter(a => a.canPublish !== false).map(a => a.externalAccountId));
       })
       .catch(err => {
         onError(err.message);
@@ -371,7 +371,8 @@ export default function SocialAccountsTab({
                   </p>
                 ) : (
                   pendingData.accounts.map(acc => {
-                    const checked = selectedIds.includes(acc.externalAccountId);
+                    const eligible = acc.canPublish !== false;
+                    const checked = eligible && selectedIds.includes(acc.externalAccountId);
                     return (
                       <label
                         key={`${acc.platform}-${acc.externalAccountId}`}
@@ -382,24 +383,31 @@ export default function SocialAccountsTab({
                           padding: '10px 12px',
                           borderRadius: 10,
                           border: `1.5px solid ${checked ? 'var(--brand-primary)' : 'var(--border)'}`,
-                          background: checked ? 'var(--brand-primary-tint)' : 'var(--surface)',
-                          cursor: 'pointer'
+                          background: !eligible ? 'var(--surface-subtle)' : (checked ? 'var(--brand-primary-tint)' : 'var(--surface)'),
+                          opacity: eligible ? 1 : 0.65,
+                          cursor: eligible ? 'pointer' : 'not-allowed'
                         }}
                       >
                         <input
                           type="checkbox"
                           checked={checked}
-                          onChange={() => togglePendingAccount(acc.externalAccountId)}
+                          disabled={!eligible}
+                          onChange={() => eligible && togglePendingAccount(acc.externalAccountId)}
                         />
                         <PlatformIcon platform={acc.platform} size={26} />
-                        <div style={{ minWidth: 0 }}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
                           <div style={{ fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {acc.handle}
                           </div>
                           <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                            {acc.accountType || acc.platform}
+                            {acc.accountType || acc.platform}{acc.category ? ` · ${acc.category}` : ''}
                           </div>
                         </div>
+                        {!eligible && (
+                          <span className="pill pill-warning" style={{ flexShrink: 0 }}>
+                            Missing CREATE_CONTENT
+                          </span>
+                        )}
                       </label>
                     );
                   })

@@ -214,7 +214,8 @@ export default function AdminPortal({ brand, csrfToken, onBrandUpdated }) {
             <div><strong>Facebook Pages OAuth:</strong> {metaDiag.configured && metaDiag.encryptionConfigured ? 'Ready' : 'Not Configured'}</div>
             <div><strong>META_APP_ID:</strong> {metaDiag.appIdPresent ? 'Set' : 'Missing'}</div>
             <div><strong>META_APP_SECRET:</strong> {metaDiag.appSecretPresent ? 'Set (Hidden)' : 'Missing'}</div>
-            <div><strong>META_CONFIG_ID:</strong> {metaDiag.configIdPresent ? 'Set' : 'Missing'}</div>
+            <div><strong>META_CONFIG_ID (Instagram):</strong> {metaDiag.configIdPresent ? 'Set' : 'Missing'}</div>
+            <div><strong>META_FB_CONFIG_ID (Facebook Pages):</strong> {metaDiag.fbConfigIdPresent ? 'Set' : 'Not Set (Using classic scope)'}</div>
             <div><strong>TOKEN_ENCRYPTION_KEY:</strong> {metaDiag.encryptionConfigured ? 'Set (Hidden)' : 'Missing / Too Short'}</div>
             <div><strong>Graph API Version:</strong> <code>{metaDiag.graphVersion}</code></div>
             <div><strong>Redirect URI:</strong> <code>{metaDiag.redirectUri}</code> ({metaDiag.redirectUriValid ? 'Valid' : 'Invalid'})</div>

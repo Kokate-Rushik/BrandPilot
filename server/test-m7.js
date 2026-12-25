@@ -93,6 +93,8 @@ async function run() {
         data: [{
           id: 'page_100',
           name: 'Acme Roasters Page',
+          category: 'Coffee Shop',
+          tasks: ['CREATE_CONTENT', 'ANALYZE'],
           access_token: 'mock_page_token_secret'
         }]
       }), { status: 200 });
