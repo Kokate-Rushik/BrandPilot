@@ -1,3 +1,5 @@
+import { isImageKitUrl, prepareMediaForPlatform } from './mediaPreparation.js';
+
 export function getGraphVersion() {
   return (process.env.META_GRAPH_VERSION || 'v24.0').trim();
 }
@@ -82,13 +84,25 @@ export function validateLiveMediaForPlatform(platform, mediaPath) {
       return 'Instagram image_url cannot point to localhost or 127.0.0.1; Meta servers must fetch it publicly.';
     }
     if (!/\.(jpe?g)(\?.*)?$/i.test(parsed.pathname)) {
+      if (isImageKitUrl(mediaPath) && /\.(png|webp|gif|avif|heic)(\?.*)?$/i.test(parsed.pathname)) {
+        return null;
+      }
       return 'Instagram Graph API supports direct JPEG (.jpg / .jpeg) image URLs only.';
     }
   }
   return null;
 }
 
-export function createMetaGraphAdapter(fetchImpl = fetch) {
+export function createMetaGraphAdapter(
+  fetchImpl = fetch,
+  {
+    pollIntervalMs = 60_000,
+    maxPollDurationMs = 5 * 60 * 1000,
+    requestTimeoutMs = 15_000,
+    sleepImpl = (ms) => new Promise(resolve => setTimeout(resolve, ms)),
+    nowImpl = () => Date.now()
+  } = {}
+) {
   const getGraphBase = () => `https://graph.facebook.com/${getGraphVersion()}`;
 
   function redactSecrets(msg) {
@@ -97,17 +111,28 @@ export function createMetaGraphAdapter(fetchImpl = fetch) {
 
   async function graphJson(url, options = {}) {
     let res;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), requestTimeoutMs) : null;
     try {
-      res = await fetchImpl(url, options);
+      res = await fetchImpl(url, controller ? { ...options, signal: controller.signal } : options);
     } catch (netErr) {
-      throw new Error(redactSecrets(netErr.message));
+      const msg = netErr?.name === 'AbortError'
+        ? `Meta Graph API request timed out after ${requestTimeoutMs}ms.`
+        : redactSecrets(netErr.message);
+      const err = new Error(msg);
+      err.isTransient = true;
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.error) {
       const code = data?.error?.code;
       const err = new Error(redactSecrets(data?.error?.message || `Meta Graph API error (${res.status})`));
       err.metaCode = code;
+      err.httpStatus = res.status;
       err.isTokenError = code === 190;
+      err.isTransient = res.status === 429 || res.status >= 500 || code === 4 || code === 17 || code === 32;
       throw err;
     }
     return data;
@@ -248,19 +273,50 @@ export function createMetaGraphAdapter(fetchImpl = fetch) {
     return discovered;
   }
 
-  async function publishLivePost({ platform, externalAccountId, accessToken, caption, mediaUrl }) {
+  async function checkContentPublishingLimit({ externalAccountId, accessToken }) {
+    const graphBase = getGraphBase();
+    try {
+      const res = await graphJson(
+        `${graphBase}/${externalAccountId}/content_publishing_limit?fields=quota_usage,config&access_token=${encodeURIComponent(accessToken)}`
+      );
+      const entry = Array.isArray(res.data) ? res.data[0] : null;
+      if (entry && typeof entry.quota_usage === 'number') {
+        const total = Number(entry.config?.quota_total ?? 100);
+        if (entry.quota_usage >= total) {
+          throw new Error(`Instagram 24-hour publishing limit reached (${entry.quota_usage}/${total}).`);
+        }
+      }
+      return entry || null;
+    } catch (err) {
+      if (err.message.includes('publishing limit reached')) throw err;
+      return null;
+    }
+  }
+
+  async function publishLivePost({
+    platform,
+    externalAccountId,
+    accessToken,
+    caption,
+    mediaUrl,
+    existingContainerId = '',
+    onContainerCreated = null
+  }) {
     const graphBase = getGraphBase();
     const mediaErr = validateLiveMediaForPlatform(platform, mediaUrl);
     if (mediaErr) {
       throw new Error(mediaErr);
     }
 
+    const prepared = await prepareMediaForPlatform({ platform, mediaUrl, fetchImpl });
+    const deliveryUrl = prepared.deliveryUrl;
+
     if (platform === 'Facebook Pages') {
-      const endpoint = mediaUrl
+      const endpoint = deliveryUrl
         ? `${graphBase}/${externalAccountId}/photos`
         : `${graphBase}/${externalAccountId}/feed`;
-      const payload = mediaUrl
-        ? { url: mediaUrl, caption, access_token: accessToken }
+      const payload = deliveryUrl
+        ? { url: deliveryUrl, caption, access_token: accessToken }
         : { message: caption, access_token: accessToken };
 
       const res = await graphJson(endpoint, {
@@ -268,27 +324,79 @@ export function createMetaGraphAdapter(fetchImpl = fetch) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      return { externalPostId: res.id || res.post_id };
+      return { outcome: 'published', externalPostId: res.id || res.post_id };
     }
 
     if (platform === 'Instagram Business') {
-      const container = await graphJson(`${graphBase}/${externalAccountId}/media`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image_url: mediaUrl, caption, access_token: accessToken })
-      });
-      const status = await graphJson(
-        `${graphBase}/${container.id}?fields=status_code&access_token=${encodeURIComponent(accessToken)}`
-      );
-      if (status.status_code && status.status_code !== 'FINISHED') {
-        throw new Error(`Instagram media container not ready (${status.status_code}).`);
+      let containerId = existingContainerId ? String(existingContainerId).trim() : '';
+      if (!containerId) {
+        await checkContentPublishingLimit({ externalAccountId, accessToken });
+        const container = await graphJson(`${graphBase}/${externalAccountId}/media`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_url: deliveryUrl, caption, access_token: accessToken })
+        });
+        containerId = container.id;
+        if (typeof onContainerCreated === 'function') {
+          await onContainerCreated(containerId);
+        }
       }
+
+      const startedAt = nowImpl();
+      let statusData = null;
+
+      while (true) {
+        statusData = await graphJson(
+          `${graphBase}/${containerId}?fields=status_code,status&access_token=${encodeURIComponent(accessToken)}`
+        );
+        const code = statusData.status_code || 'FINISHED';
+
+        if (code === 'FINISHED') {
+          break;
+        }
+        if (code === 'PUBLISHED') {
+          return {
+            outcome: 'published',
+            externalPostId: statusData.id || containerId,
+            containerId,
+            alreadyPublished: true
+          };
+        }
+        if (code === 'ERROR') {
+          const detail = statusData.status ? `: ${statusData.status}` : '';
+          const err = new Error(`Instagram media processing failed${detail}`);
+          err.containerOutcome = 'ERROR';
+          err.containerId = containerId;
+          throw err;
+        }
+        if (code === 'EXPIRED') {
+          const err = new Error('Instagram media container expired before publishing. Please publish again.');
+          err.containerOutcome = 'EXPIRED';
+          err.containerId = containerId;
+          throw err;
+        }
+        if (code === 'IN_PROGRESS') {
+          const elapsed = nowImpl() - startedAt;
+          if (elapsed >= maxPollDurationMs) {
+            return {
+              outcome: 'processing_timeout',
+              containerId,
+              processingState: 'PROCESSING_TIMEOUT'
+            };
+          }
+          await sleepImpl(pollIntervalMs);
+          continue;
+        }
+
+        throw new Error(`Unexpected Instagram container status "${code}".`);
+      }
+
       const pub = await graphJson(`${graphBase}/${externalAccountId}/media_publish`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ creation_id: container.id, access_token: accessToken })
+        body: JSON.stringify({ creation_id: containerId, access_token: accessToken })
       });
-      return { externalPostId: pub.id };
+      return { outcome: 'published', externalPostId: pub.id, containerId };
     }
 
     throw new Error(`Live publishing is not supported for "${platform}".`);

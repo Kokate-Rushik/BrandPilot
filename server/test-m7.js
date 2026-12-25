@@ -129,6 +129,12 @@ async function run() {
         ]
       }), { status: 200 });
     }
+    if (u.includes('cdn.example.com/roast.jpg')) {
+      return new Response('', {
+        status: 200,
+        headers: { 'content-type': 'image/jpeg', 'content-length': '102400' }
+      });
+    }
     return new Response(JSON.stringify({}), { status: 404 });
   };
 

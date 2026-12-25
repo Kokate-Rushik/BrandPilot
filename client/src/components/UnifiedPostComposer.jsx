@@ -68,7 +68,13 @@ export default function UnifiedPostComposer({
           'Content-Type': 'application/json',
           'X-CSRF-Token': csrfToken || ''
         },
-        body: JSON.stringify({ mimeType: file.type, dataBase64 })
+        body: JSON.stringify({
+          mimeType: file.type,
+          dataBase64,
+          fileName: file.name,
+          purpose: 'posts',
+          campaignId: campaignId || null
+        })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {

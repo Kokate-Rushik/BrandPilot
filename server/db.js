@@ -227,6 +227,21 @@ export function initSchema() {
       expires_at TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS media_assets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      purpose TEXT NOT NULL CHECK (purpose IN ('posts', 'campaigns', 'deliverables')),
+      entity_id INTEGER,
+      storage_provider TEXT NOT NULL DEFAULT 'local' CHECK (storage_provider IN ('imagekit', 'local')),
+      imagekit_file_id TEXT NOT NULL DEFAULT '',
+      url TEXT NOT NULL,
+      file_path TEXT NOT NULL DEFAULT '',
+      file_name TEXT NOT NULL DEFAULT '',
+      file_size INTEGER NOT NULL DEFAULT 0,
+      mime_type TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
 
   // Additive migrations for existing SQLite databases
@@ -251,6 +266,8 @@ export function initSchema() {
   ensureColumn('social_posts', 'idempotency_key', "TEXT NOT NULL DEFAULT ''");
   ensureColumn('social_posts', 'retry_count', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn('social_posts', 'last_attempt_at', 'TEXT');
+  ensureColumn('social_posts', 'container_id', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn('social_posts', 'processing_state', "TEXT NOT NULL DEFAULT ''");
   ensureColumn('analytics_snapshots', 'platform', "TEXT NOT NULL DEFAULT ''");
   ensureColumn('analytics_snapshots', 'social_post_id', 'INTEGER');
   ensureColumn('analytics_snapshots', 'metric_category', "TEXT NOT NULL DEFAULT 'organic'");
@@ -259,5 +276,7 @@ export function initSchema() {
   ensureColumn('analytics_snapshots', 'synced_at', 'TEXT');
   ensureColumn('oauth_states', 'flow', "TEXT NOT NULL DEFAULT 'instagram'");
   ensureColumn('oauth_states', 'code_verifier', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn('order_deliverables', 'deliverable_url', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn('order_deliverables', 'imagekit_file_id', "TEXT NOT NULL DEFAULT ''");
   migrateServiceOrdersIfNeeded();
 }

@@ -48,6 +48,7 @@ export default function PlanningView({
   const [composerInitialDt, setComposerInitialDt] = useState('');
   const [editingPost, setEditingPost] = useState(null);
   const [editForm, setEditForm] = useState({ caption: '', plannedPublishAt: '', status: 'Draft' });
+  const [publishingIds, setPublishingIds] = useState({});
 
   const [weekStartMonday, setWeekStartMonday] = useState(true);
   const [anchorDate, setAnchorDate] = useState(() => new Date());
@@ -123,23 +124,44 @@ export default function PlanningView({
   }
 
   async function publishPost(postId, simulateFailure = false) {
+    if (publishingIds[postId]) return;
     onError('');
-    const res = await fetch(`/api/customer/posts/${postId}/publish`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-Token': csrfToken || ''
-      },
-      body: JSON.stringify({ simulateFailure })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (data.status === 'Failed') {
-      onError(data.errorMessage || `Post #${postId} failed.`);
-    } else if (res.ok) {
-      onNotify(`Post #${postId} published (${data.mode}).`);
+    setPublishingIds(prev => ({ ...prev, [postId]: true }));
+    try {
+      const res = await fetch(`/api/customer/posts/${postId}/publish`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfToken || ''
+        },
+        body: JSON.stringify({ simulateFailure })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data.processing) {
+        onNotify(data.message || `Post #${postId}: Instagram is preparing your media.`);
+      } else if (data.status === 'Failed') {
+        onError(data.errorMessage || `Post #${postId} failed.`);
+      } else if (res.ok) {
+        onNotify(`Post #${postId} published (${data.mode}).`);
+      }
+      setEditingPost(null);
+      await onRefresh();
+    } finally {
+      setPublishingIds(prev => {
+        const next = { ...prev };
+        delete next[postId];
+        return next;
+      });
     }
-    setEditingPost(null);
-    await onRefresh();
+  }
+
+  function getProcessingHint(post) {
+    if (publishingIds[post.id]) return 'Publishing: Sending your post to Instagram.';
+    if (post.processing_state === 'PROCESSING') return 'Processing: Instagram is preparing your media.';
+    if (post.processing_state === 'READY') return 'Ready: Media is ready to publish.';
+    if (post.processing_state === 'PROCESSING_TIMEOUT') return 'Processing timeout: Instagram is taking longer than expected.';
+    if (post.processing_state === 'EXPIRED') return 'Expired: Media container expired. Publish again to create a new container.';
+    return '';
   }
 
   async function deletePost(postId) {
@@ -330,21 +352,51 @@ export default function PlanningView({
                     </td>
                     <td>
                       <div>{p.caption.slice(0, 90)}{p.caption.length > 90 ? '…' : ''}</div>
-                      {p.error_message && <div style={{ fontSize: 11, color: 'var(--error-text)' }}>{p.error_message}</div>}
+                      {getProcessingHint(p) && (
+                        <div style={{ fontSize: 11.5, color: 'var(--warning-text)', marginTop: 2 }}>
+                          {getProcessingHint(p)}
+                        </div>
+                      )}
+                      {p.status === 'Failed' && p.error_message && (
+                        <div style={{ fontSize: 11, color: 'var(--error-text)' }}>{p.error_message}</div>
+                      )}
                     </td>
                     <td>{p.campaign_title || '—'}</td>
                     <td className="font-mono" style={{ fontSize: 12 }}>{p.planned_publish_at || 'Unscheduled'}</td>
                     <td>
-                      <span className={STATUS_BADGE[p.status] || 'pill'} style={p.status === 'Failed' ? { background: 'var(--error-bg)', color: 'var(--error-text)' } : undefined}>
-                        {p.status}
+                      <span
+                        className={
+                          p.processing_state === 'PROCESSING' || p.processing_state === 'PROCESSING_TIMEOUT'
+                            ? 'pill pill-warning'
+                            : (STATUS_BADGE[p.status] || 'pill')
+                        }
+                        style={p.status === 'Failed' ? { background: 'var(--error-bg)', color: 'var(--error-text)' } : undefined}
+                      >
+                        {publishingIds[p.id]
+                          ? 'Publishing...'
+                          : p.processing_state === 'PROCESSING_TIMEOUT'
+                            ? 'Processing Timeout'
+                            : p.processing_state === 'PROCESSING'
+                              ? 'Processing'
+                              : p.status}
                       </span>
                     </td>
                     <td>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <button type="button" className="btn" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => openEditPost(p)}>Edit</button>
                         {p.status !== 'Published' && (
-                          <button type="button" className="btn btn-primary" style={{ padding: '4px 8px', fontSize: 11 }} onClick={() => publishPost(p.id, false)}>
-                            {p.mode === 'live' ? 'Publish Live' : 'Publish (Sim)'}
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            style={{ padding: '4px 8px', fontSize: 11 }}
+                            disabled={Boolean(publishingIds[p.id])}
+                            onClick={() => publishPost(p.id, false)}
+                          >
+                            {publishingIds[p.id]
+                              ? 'Publishing...'
+                              : p.processing_state === 'PROCESSING_TIMEOUT'
+                                ? 'Check Status'
+                                : (p.mode === 'live' ? 'Publish Live' : 'Publish (Sim)')}
                           </button>
                         )}
                       </div>
@@ -389,7 +441,10 @@ export default function PlanningView({
                   </select>
                 </div>
               </div>
-              {editingPost.error_message && (
+              {getProcessingHint(editingPost) && (
+                <div className="sim-banner" style={{ marginBottom: 12 }}>{getProcessingHint(editingPost)}</div>
+              )}
+              {editingPost.status === 'Failed' && editingPost.error_message && (
                 <div className="error-box" style={{ marginBottom: 12 }}>{editingPost.error_message}</div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
@@ -397,8 +452,17 @@ export default function PlanningView({
                   <button type="submit" className="btn btn-primary">Save</button>
                   {editingPost.status !== 'Published' && (
                     <>
-                      <button type="button" className="btn" onClick={() => publishPost(editingPost.id, false)}>
-                        {editingPost.mode === 'live' ? 'Publish Live' : 'Publish (Sim)'}
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={Boolean(publishingIds[editingPost.id])}
+                        onClick={() => publishPost(editingPost.id, false)}
+                      >
+                        {publishingIds[editingPost.id]
+                          ? 'Publishing...'
+                          : editingPost.processing_state === 'PROCESSING_TIMEOUT'
+                            ? 'Check Status'
+                            : (editingPost.mode === 'live' ? 'Publish Live' : 'Publish (Sim)')}
                       </button>
                       {editingPost.mode !== 'live' && (
                         <button type="button" className="btn" onClick={() => publishPost(editingPost.id, true)}>Sim Fail</button>

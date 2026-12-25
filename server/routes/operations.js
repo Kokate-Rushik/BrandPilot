@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { db } from '../db.js';
 import { requireAuth, requireCsrf, requireRole } from '../auth.js';
 import { getActiveBrandConfig } from '../brand.js';
+import { isImageKitConfigured, uploadToImageKit } from '../services/imagekitService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -104,10 +105,10 @@ export function createOperationsRouter() {
     res.json({ orders: enriched });
   });
 
-  router.patch('/internal/orders/:id', allowInternal, requireCsrf, (req, res) => {
+  router.patch('/internal/orders/:id', allowInternal, requireCsrf, async (req, res) => {
     const orderId = Number(req.params.id);
     const existing = db.prepare(`
-      SELECT id, status, assigned_to, deliverable_note, deliverable_path
+      SELECT id, customer_id, status, assigned_to, deliverable_note, deliverable_path
       FROM service_orders WHERE id = ?
     `).get(orderId);
     if (!existing) {
@@ -150,6 +151,22 @@ export function createOperationsRouter() {
       nextPath = target.safeName;
     }
 
+    let uploadedDeliverable = null;
+    if (hasContent && isImageKitConfigured()) {
+      try {
+        const ext = deliverableExt ? String(deliverableExt).toLowerCase() : '.txt';
+        const mime = (ALLOWED_DELIVERABLE_EXTS.get(ext) || 'text/plain').split(';')[0];
+        uploadedDeliverable = await uploadToImageKit({
+          buffer: Buffer.from(String(deliverableContent), 'utf8'),
+          fileName: nextPath,
+          mimeType: mime,
+          purpose: 'deliverables'
+        });
+      } catch (err) {
+        return res.status(502).json({ error: `Deliverable ImageKit upload failed: ${err.message}` });
+      }
+    }
+
     db.exec('BEGIN');
     try {
       db.prepare(`
@@ -161,9 +178,38 @@ export function createOperationsRouter() {
       const isSubmission = hasContent || (nextStatus === 'In Review' && existing.status !== 'In Review');
       if (isSubmission) {
         db.prepare(`
-          INSERT INTO order_deliverables (order_id, version, submitted_by, note, file_path, review_status)
-          VALUES (?, ?, ?, ?, ?, 'Pending Review')
-        `).run(orderId, nextVersion, req.user.id, nextNote, hasContent ? nextPath : '');
+          INSERT INTO order_deliverables (
+            order_id, version, submitted_by, note, file_path, deliverable_url, imagekit_file_id, review_status
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending Review')
+        `).run(
+          orderId,
+          nextVersion,
+          req.user.id,
+          nextNote,
+          hasContent ? nextPath : '',
+          uploadedDeliverable?.url || '',
+          uploadedDeliverable?.fileId || ''
+        );
+
+        if (uploadedDeliverable) {
+          db.prepare(`
+            INSERT INTO media_assets (
+              customer_id, purpose, entity_id, storage_provider, imagekit_file_id,
+              url, file_path, file_name, file_size, mime_type
+            )
+            VALUES (?, 'deliverables', ?, 'imagekit', ?, ?, ?, ?, ?, ?)
+          `).run(
+            existing.customer_id,
+            orderId,
+            uploadedDeliverable.fileId,
+            uploadedDeliverable.url,
+            uploadedDeliverable.filePath,
+            uploadedDeliverable.name,
+            uploadedDeliverable.size,
+            uploadedDeliverable.mimeType
+          );
+        }
 
         db.prepare(`
           INSERT INTO order_events (order_id, actor_id, event_type, summary)
@@ -206,27 +252,30 @@ export function createOperationsRouter() {
     }
 
     let filePath = order.deliverable_path;
+    let deliverableUrl = '';
     if (deliverableId) {
-      const deliv = db.prepare(`SELECT file_path FROM order_deliverables WHERE id = ? AND order_id = ?`).get(deliverableId, orderId);
-      if (!deliv || !deliv.file_path) {
+      const deliv = db.prepare(`SELECT file_path, deliverable_url FROM order_deliverables WHERE id = ? AND order_id = ?`).get(deliverableId, orderId);
+      if (!deliv || (!deliv.file_path && !deliv.deliverable_url)) {
         return res.status(404).json({ error: 'Deliverable file not found.' });
       }
       filePath = deliv.file_path;
+      deliverableUrl = deliv.deliverable_url || '';
     }
 
-    if (!filePath) {
-      return res.status(404).json({ error: 'Deliverable file not found.' });
+    const target = filePath ? resolveSafeUploadPath(filePath) : null;
+    if (target && fs.existsSync(target.resolved)) {
+      const ext = path.extname(target.safeName).toLowerCase();
+      const mime = ALLOWED_DELIVERABLE_EXTS.get(ext) || 'application/octet-stream';
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Disposition', `attachment; filename="${target.safeName}"`);
+      return res.type(mime).send(fs.readFileSync(target.resolved, 'utf8'));
     }
 
-    const target = resolveSafeUploadPath(filePath);
-    if (!target || !fs.existsSync(target.resolved)) {
-      return res.status(404).json({ error: 'Deliverable file missing on disk.' });
+    if (deliverableUrl) {
+      return res.redirect(deliverableUrl);
     }
-    const ext = path.extname(target.safeName).toLowerCase();
-    const mime = ALLOWED_DELIVERABLE_EXTS.get(ext) || 'application/octet-stream';
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Disposition', `attachment; filename="${target.safeName}"`);
-    res.type(mime).send(fs.readFileSync(target.resolved, 'utf8'));
+
+    return res.status(404).json({ error: 'Deliverable file not found.' });
   });
 
   // Admin: Service Catalogue Management

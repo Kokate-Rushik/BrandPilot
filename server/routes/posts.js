@@ -8,6 +8,13 @@ import { requireCsrf, requireRole } from '../auth.js';
 import { isSimulatedPlatform } from '../services/socialAdapter.js';
 import { decryptToken } from '../services/tokenCrypto.js';
 import { createMetaGraphAdapter } from '../services/metaGraphAdapter.js';
+import {
+  deleteImageKitFile,
+  ensureDamFolders,
+  isImageKitConfigured,
+  listFolderAssets,
+  uploadToImageKit
+} from '../services/imagekitService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -103,9 +110,10 @@ export function createPostsRouter({ metaAdapter = createMetaGraphAdapter() } = {
     res.json({ posts });
   });
 
-  router.post('/customer/media', allowCustomer, requireCsrf, (req, res) => {
-    const { mimeType, dataBase64 } = req.body || {};
-    const ext = ALLOWED_MEDIA_TYPES.get(String(mimeType || '').toLowerCase());
+  router.post('/customer/media', allowCustomer, requireCsrf, async (req, res) => {
+    const { mimeType, dataBase64, fileName, purpose, campaignId } = req.body || {};
+    const cleanMime = String(mimeType || '').toLowerCase();
+    const ext = ALLOWED_MEDIA_TYPES.get(cleanMime);
     if (!ext) {
       return res.status(400).json({ error: 'Unsupported media type. Allowed: JPEG, PNG, WebP, MP4.' });
     }
@@ -117,13 +125,185 @@ export function createPostsRouter({ metaAdapter = createMetaGraphAdapter() } = {
     if (buf.length === 0 || buf.length > MAX_MEDIA_BYTES) {
       return res.status(413).json({ error: 'Media file must be between 1 byte and 8 MB.' });
     }
-    fs.mkdirSync(MEDIA_DIR, { recursive: true });
-    const filename = `post-${req.user.id}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
-    fs.writeFileSync(path.join(MEDIA_DIR, filename), buf);
-    res.status(201).json({
-      mediaPath: `/media/${filename}`,
-      mediaType: String(mimeType).startsWith('video/') ? 'video' : 'image'
-    });
+
+    const validPurpose = purpose === 'campaigns' ? 'campaigns' : 'posts';
+    const mediaType = cleanMime.startsWith('video/') ? 'video' : 'image';
+    const safeOrigName = path.basename(String(fileName || `post-${req.user.id}-${Date.now()}${ext}`)).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const uploadFileName = safeOrigName.endsWith(ext) ? safeOrigName : `${safeOrigName}${ext}`;
+
+    if (isImageKitConfigured()) {
+      let uploaded;
+      try {
+        uploaded = await uploadToImageKit({
+          buffer: buf,
+          fileName: uploadFileName,
+          mimeType: cleanMime,
+          purpose: validPurpose
+        });
+      } catch (err) {
+        return res.status(502).json({
+          error: `ImageKit upload failed: ${err.message}`,
+          purpose: validPurpose
+        });
+      }
+
+      try {
+        const info = db.prepare(`
+          INSERT INTO media_assets (
+            customer_id, purpose, entity_id, storage_provider, imagekit_file_id,
+            url, file_path, file_name, file_size, mime_type
+          )
+          VALUES (?, ?, ?, 'imagekit', ?, ?, ?, ?, ?, ?)
+        `).run(
+          req.user.id,
+          validPurpose,
+          campaignId ? Number(campaignId) : null,
+          uploaded.fileId,
+          uploaded.url,
+          uploaded.filePath,
+          uploaded.name,
+          uploaded.size,
+          cleanMime
+        );
+        const assetRecord = db.prepare(`SELECT * FROM media_assets WHERE id = ?`).get(Number(info.lastInsertRowid));
+        const diagnostics = {
+          originalFileName: uploadFileName,
+          mimeType: cleanMime,
+          fileSize: uploaded.size,
+          purpose: validPurpose,
+          expectedFolder: uploaded.expectedFolder,
+          fileId: uploaded.fileId,
+          filePath: uploaded.filePath,
+          url: uploaded.url,
+          dbSaved: true
+        };
+        console.info('[ImageKit Upload]', JSON.stringify(diagnostics));
+        return res.status(201).json({
+          mediaPath: assetRecord.url,
+          mediaType,
+          asset: assetRecord,
+          diagnostics
+        });
+      } catch (dbErr) {
+        return res.status(500).json({
+          error: `File uploaded to ImageKit, but database persistence failed: ${dbErr.message}`,
+          fileId: uploaded.fileId,
+          filePath: uploaded.filePath,
+          url: uploaded.url
+        });
+      }
+    }
+
+    // Local fallback only when ImageKit is not configured
+    try {
+      fs.mkdirSync(MEDIA_DIR, { recursive: true });
+      const filename = `post-${req.user.id}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
+      fs.writeFileSync(path.join(MEDIA_DIR, filename), buf);
+      const localUrl = `/media/${filename}`;
+      const info = db.prepare(`
+        INSERT INTO media_assets (
+          customer_id, purpose, entity_id, storage_provider, imagekit_file_id,
+          url, file_path, file_name, file_size, mime_type
+        )
+        VALUES (?, ?, ?, 'local', '', ?, ?, ?, ?, ?)
+      `).run(
+        req.user.id,
+        validPurpose,
+        campaignId ? Number(campaignId) : null,
+        localUrl,
+        localUrl,
+        filename,
+        buf.length,
+        cleanMime
+      );
+      const assetRecord = db.prepare(`SELECT * FROM media_assets WHERE id = ?`).get(Number(info.lastInsertRowid));
+      return res.status(201).json({
+        mediaPath: assetRecord.url,
+        mediaType,
+        asset: assetRecord
+      });
+    } catch (err) {
+      return res.status(500).json({ error: `Media upload failed: ${err.message}` });
+    }
+  });
+
+  // Application media retrieval (primary source: BrandPilot database)
+  router.get('/customer/media', allowCustomer, (req, res) => {
+    const { purpose } = req.query || {};
+    const where = ['customer_id = ?'];
+    const params = [req.user.id];
+    if (purpose && ['posts', 'campaigns', 'deliverables'].includes(String(purpose))) {
+      where.push('purpose = ?');
+      params.push(String(purpose));
+    }
+    const assets = db.prepare(`
+      SELECT id, customer_id, purpose, entity_id, storage_provider, imagekit_file_id,
+             url, file_path, file_name, file_size, mime_type, created_at
+      FROM media_assets
+      WHERE ${where.join(' AND ')}
+      ORDER BY id DESC
+    `).all(...params);
+    res.json({ assets });
+  });
+
+  router.delete('/customer/media/:id', allowCustomer, requireCsrf, async (req, res) => {
+    const assetId = Number(req.params.id);
+    const asset = db.prepare(`SELECT * FROM media_assets WHERE id = ? AND customer_id = ?`).get(assetId, req.user.id);
+    if (!asset) {
+      return res.status(404).json({ error: 'Media asset not found.' });
+    }
+    if (asset.storage_provider === 'imagekit' && asset.imagekit_file_id && isImageKitConfigured()) {
+      try {
+        await deleteImageKitFile(asset.imagekit_file_id);
+      } catch (err) {
+        return res.status(502).json({ error: `ImageKit deletion failed: ${err.message}` });
+      }
+    }
+    db.prepare(`DELETE FROM media_assets WHERE id = ? AND customer_id = ?`).run(assetId, req.user.id);
+    res.json({ ok: true, deletedId: assetId, fileId: asset.imagekit_file_id || null });
+  });
+
+  // Backend-only ImageKit Media Library endpoints (internal staff / admin)
+  router.post('/internal/imagekit/init-folders', requireRole('platform_admin'), requireCsrf, async (_req, res) => {
+    if (!isImageKitConfigured()) {
+      return res.status(503).json({ error: 'ImageKit is not configured.' });
+    }
+    try {
+      const result = await ensureDamFolders();
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(502).json({ error: err.message });
+    }
+  });
+
+  router.get('/internal/imagekit/assets', allowInternal, async (req, res) => {
+    if (!isImageKitConfigured()) {
+      return res.status(503).json({ error: 'ImageKit is not configured.' });
+    }
+    try {
+      const purpose = ['posts', 'campaigns', 'deliverables'].includes(String(req.query.purpose))
+        ? String(req.query.purpose)
+        : 'posts';
+      const limit = Number(req.query.limit || 20);
+      const skip = Number(req.query.skip || 0);
+      const files = await listFolderAssets({ purpose, limit, skip });
+      res.json({ purpose, limit, skip, files });
+    } catch (err) {
+      res.status(502).json({ error: err.message });
+    }
+  });
+
+  router.delete('/internal/imagekit/assets/:fileId', allowInternal, requireCsrf, async (req, res) => {
+    if (!isImageKitConfigured()) {
+      return res.status(503).json({ error: 'ImageKit is not configured.' });
+    }
+    try {
+      const result = await deleteImageKitFile(req.params.fileId);
+      db.prepare(`DELETE FROM media_assets WHERE imagekit_file_id = ?`).run(String(req.params.fileId));
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(502).json({ error: err.message });
+    }
   });
 
   router.post('/customer/posts', allowCustomer, requireCsrf, (req, res) => {
@@ -331,27 +511,98 @@ export function createPostsRouter({ metaAdapter = createMetaGraphAdapter() } = {
             externalAccountId: account.external_account_id,
             accessToken,
             caption: existing.caption,
-            mediaUrl: existing.media_path
+            mediaUrl: existing.media_path,
+            existingContainerId: existing.container_id || '',
+            onContainerCreated: async (containerId) => {
+              db.prepare(`
+                UPDATE social_posts
+                SET container_id = ?, processing_state = 'PROCESSING', mode = 'live'
+                WHERE id = ?
+              `).run(containerId, postId);
+            }
           });
+
+          if (pubRes.outcome === 'processing_timeout') {
+            const nextStatus = existing.status === 'Failed' ? 'Scheduled' : existing.status;
+            db.prepare(`
+              UPDATE social_posts
+              SET status = ?, mode = 'live', container_id = ?, processing_state = 'PROCESSING_TIMEOUT',
+                  idempotency_key = ?, retry_count = ?, last_attempt_at = datetime('now'), error_message = ''
+              WHERE id = ?
+            `).run(nextStatus, pubRes.containerId || existing.container_id || '', keyToSave, nextRetry, postId);
+
+            return res.status(202).json({
+              ok: false,
+              processing: true,
+              id: postId,
+              status: nextStatus,
+              processingState: 'PROCESSING_TIMEOUT',
+              containerId: pubRes.containerId,
+              mode: 'live',
+              message: 'Instagram is taking longer than expected to process your media. Check status again shortly.'
+            });
+          }
+
           db.prepare(`
             UPDATE social_posts
-            SET status = 'Published', mode = 'live', external_post_id = ?, idempotency_key = ?,
+            SET status = 'Published', mode = 'live', external_post_id = ?, container_id = ?,
+                processing_state = 'PUBLISHED', idempotency_key = ?,
                 retry_count = ?, last_attempt_at = datetime('now'), published_at = datetime('now'), error_message = ''
             WHERE id = ?
-          `).run(pubRes.externalPostId, keyToSave, nextRetry, postId);
+          `).run(
+            pubRes.externalPostId,
+            pubRes.containerId || existing.container_id || '',
+            keyToSave,
+            nextRetry,
+            postId
+          );
 
-          return res.json({ ok: true, id: postId, status: 'Published', externalPostId: pubRes.externalPostId, mode: 'live' });
+          return res.json({
+            ok: true,
+            id: postId,
+            status: 'Published',
+            processingState: 'PUBLISHED',
+            externalPostId: pubRes.externalPostId,
+            containerId: pubRes.containerId || existing.container_id || '',
+            mode: 'live'
+          });
         } catch (err) {
           if (err.isTokenError) {
             db.prepare(`UPDATE social_accounts SET token_status = 'reauth_required' WHERE id = ?`).run(account.id);
           }
+          const clearContainer = err.containerOutcome === 'ERROR' || err.containerOutcome === 'EXPIRED';
+          const nextState = err.containerOutcome || (err.isTransient ? 'PROCESSING' : 'ERROR');
+          const nextStatus = err.isTransient ? (existing.status === 'Failed' ? 'Scheduled' : existing.status) : 'Failed';
+
           db.prepare(`
             UPDATE social_posts
-            SET status = 'Failed', mode = 'live', error_message = ?, idempotency_key = ?,
+            SET status = ?, mode = 'live', error_message = ?,
+                container_id = CASE WHEN ? THEN '' ELSE container_id END,
+                processing_state = ?, idempotency_key = ?,
                 retry_count = ?, last_attempt_at = datetime('now')
             WHERE id = ?
-          `).run(err.message, keyToSave, nextRetry, postId);
-          return res.status(502).json({ ok: false, id: postId, status: 'Failed', errorMessage: err.message, mode: 'live' });
+          `).run(nextStatus, err.message, clearContainer ? 1 : 0, nextState, keyToSave, nextRetry, postId);
+
+          if (err.isTransient) {
+            return res.status(504).json({
+              ok: false,
+              processing: true,
+              id: postId,
+              status: nextStatus,
+              processingState: nextState,
+              errorMessage: err.message,
+              mode: 'live'
+            });
+          }
+
+          return res.status(502).json({
+            ok: false,
+            id: postId,
+            status: 'Failed',
+            processingState: nextState,
+            errorMessage: err.message,
+            mode: 'live'
+          });
         }
       }
 
