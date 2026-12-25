@@ -21,9 +21,11 @@ export function createMetaOAuthRouter({ metaAdapter = createMetaGraphAdapter() }
     res.json({
       configured: cfg.configured,
       unifiedLoginConfigured: cfg.unifiedLoginConfigured,
+      fbBusinessLoginConfigured: cfg.fbBusinessLoginConfigured,
       appIdPresent: Boolean(cfg.appId),
       appSecretPresent: Boolean(process.env.META_APP_SECRET),
       configIdPresent: cfg.configIdPresent,
+      fbConfigIdPresent: cfg.fbConfigIdPresent,
       encryptionConfigured: isEncryptionConfigured(),
       redirectUri: cfg.redirectUri,
       redirectUriValid: cfg.redirectUriValid,
@@ -166,6 +168,9 @@ export function createMetaOAuthRouter({ metaAdapter = createMetaGraphAdapter() }
         platform: acc.platform,
         accountType: acc.accountType || acc.platform,
         handle: acc.handle,
+        category: acc.category || '',
+        tasks: Array.isArray(acc.tasks) ? acc.tasks : [],
+        canPublish: acc.canPublish !== false,
         scopes: acc.scopes || [],
         expiresAt: acc.expiresAt || null
       }))
@@ -190,8 +195,8 @@ export function createMetaOAuthRouter({ metaAdapter = createMetaGraphAdapter() }
       return res.status(403).json({ error: 'Forbidden.' });
     }
 
-    db.prepare(`DELETE FROM oauth_pending_connections WHERE selection_id = ?`).run(String(selectionId));
     if (new Date(row.expires_at).getTime() <= Date.now()) {
+      db.prepare(`DELETE FROM oauth_pending_connections WHERE selection_id = ?`).run(String(selectionId));
       return res.status(400).json({ error: 'Pending OAuth selection expired. Please reconnect.' });
     }
 
@@ -202,6 +207,15 @@ export function createMetaOAuthRouter({ metaAdapter = createMetaGraphAdapter() }
       return res.status(400).json({ error: 'No matching eligible accounts were selected.' });
     }
 
+    const ineligible = chosen.find(acc => acc.platform === 'Facebook Pages' && acc.canPublish === false);
+    if (ineligible) {
+      return res.status(400).json({
+        error: `Page "${ineligible.handle}" does not have CREATE_CONTENT permission and is not eligible for publishing.`
+      });
+    }
+
+    db.prepare(`DELETE FROM oauth_pending_connections WHERE selection_id = ?`).run(String(selectionId));
+
     const existingStmt = db.prepare(`
       SELECT id FROM social_accounts
       WHERE customer_id = ? AND platform = ? AND external_account_id = ?
@@ -209,14 +223,14 @@ export function createMetaOAuthRouter({ metaAdapter = createMetaGraphAdapter() }
     const insertStmt = db.prepare(`
       INSERT INTO social_accounts (
         customer_id, platform, handle, status, mode, external_account_id,
-        token_encrypted, token_expires_at, token_status, scopes_json
+        token_encrypted, token_expires_at, token_status, scopes_json, settings_json
       )
-      VALUES (?, ?, ?, 'Live Connected', 'live', ?, ?, ?, 'active', ?)
+      VALUES (?, ?, ?, 'Live Connected', 'live', ?, ?, ?, 'active', ?, ?)
     `);
     const updateStmt = db.prepare(`
       UPDATE social_accounts
       SET handle = ?, status = 'Live Connected', mode = 'live',
-          token_encrypted = ?, token_expires_at = ?, token_status = 'active', scopes_json = ?
+          token_encrypted = ?, token_expires_at = ?, token_status = 'active', scopes_json = ?, settings_json = ?
       WHERE id = ?
     `);
 
@@ -224,10 +238,15 @@ export function createMetaOAuthRouter({ metaAdapter = createMetaGraphAdapter() }
     for (const acc of chosen) {
       const encrypted = encryptToken(acc.accessToken);
       const scopesJson = JSON.stringify(acc.scopes || []);
+      const settingsJson = JSON.stringify({
+        category: acc.category || '',
+        tasks: Array.isArray(acc.tasks) ? acc.tasks : [],
+        canPublish: acc.canPublish !== false
+      });
       const existing = existingStmt.get(row.user_id, acc.platform, acc.externalAccountId);
       let accountId;
       if (existing) {
-        updateStmt.run(acc.handle, encrypted, acc.expiresAt || null, scopesJson, existing.id);
+        updateStmt.run(acc.handle, encrypted, acc.expiresAt || null, scopesJson, settingsJson, existing.id);
         accountId = existing.id;
       } else {
         const info = insertStmt.run(
@@ -237,7 +256,8 @@ export function createMetaOAuthRouter({ metaAdapter = createMetaGraphAdapter() }
           acc.externalAccountId,
           encrypted,
           acc.expiresAt || null,
-          scopesJson
+          scopesJson,
+          settingsJson
         );
         accountId = Number(info.lastInsertRowid);
       }

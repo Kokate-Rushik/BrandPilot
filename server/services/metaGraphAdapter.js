@@ -28,13 +28,19 @@ export function isUnifiedLoginConfigured() {
   return Boolean(isMetaConfigured() && process.env.META_CONFIG_ID && process.env.META_CONFIG_ID.trim());
 }
 
+export function isFacebookBusinessLoginConfigured() {
+  return Boolean(isMetaConfigured() && process.env.META_FB_CONFIG_ID && process.env.META_FB_CONFIG_ID.trim());
+}
+
 export function getMetaConfig() {
   const redirectUri = process.env.META_REDIRECT_URI || 'http://localhost:5173/api/oauth/meta/callback';
   return {
     configured: isMetaConfigured(),
     unifiedLoginConfigured: isUnifiedLoginConfigured(),
+    fbBusinessLoginConfigured: isFacebookBusinessLoginConfigured(),
     appId: process.env.META_APP_ID || '',
     configIdPresent: Boolean(process.env.META_CONFIG_ID && process.env.META_CONFIG_ID.trim()),
+    fbConfigIdPresent: Boolean(process.env.META_FB_CONFIG_ID && process.env.META_FB_CONFIG_ID.trim()),
     redirectUri,
     redirectUriValid: isValidRedirectUri(redirectUri),
     graphVersion: getGraphVersion(),
@@ -58,6 +64,9 @@ export function buildMetaAuthUrl({ state, redirectUri, flow = 'instagram', codeC
 
   if (flow === 'instagram') {
     params.set('config_id', (process.env.META_CONFIG_ID || '').trim());
+    params.set('override_default_response_type', 'true');
+  } else if (process.env.META_FB_CONFIG_ID && process.env.META_FB_CONFIG_ID.trim()) {
+    params.set('config_id', process.env.META_FB_CONFIG_ID.trim());
     params.set('override_default_response_type', 'true');
   } else {
     params.set('scope', FB_PAGE_SCOPES.join(','));
@@ -140,7 +149,7 @@ export function createMetaGraphAdapter(
 
   async function inspectTokenMetadata(inputToken) {
     const cfg = getMetaConfig();
-    if (!cfg.configured || !inputToken) return { expiresAt: null, scopes: [] };
+    if (!cfg.configured || !inputToken) return { expiresAt: null, scopes: [], isValid: true, type: '' };
     const graphBase = getGraphBase();
     try {
       const appToken = `${cfg.appId}|${process.env.META_APP_SECRET}`;
@@ -154,9 +163,9 @@ export function createMetaGraphAdapter(
       const scopes = Array.isArray(d.granular_scopes)
         ? d.granular_scopes.map(s => s.scope).filter(Boolean)
         : (Array.isArray(d.scopes) ? d.scopes : []);
-      return { expiresAt, scopes };
+      return { expiresAt, scopes, isValid: d.is_valid !== false, type: d.type || '' };
     } catch {
-      return { expiresAt: null, scopes: [] };
+      return { expiresAt: null, scopes: [], isValid: true, type: '' };
     }
   }
 
@@ -209,8 +218,9 @@ export function createMetaGraphAdapter(
   }
 
   /**
-   * Classic Facebook Pages OAuth flow (preserved separately from Unified Login):
-   * Discovers Facebook Pages (and any Page-linked IG account if present).
+   * Facebook Pages OAuth flow (kept separate from Instagram Unified Login):
+   * Discovers managed Facebook Pages, validates CREATE_CONTENT task eligibility,
+   * and inspects actual Page Access Token metadata.
    */
   async function exchangeFacebookPagesCode({ code, redirectUri, codeVerifier = '' }) {
     const cfg = getMetaConfig();
@@ -232,43 +242,57 @@ export function createMetaGraphAdapter(
     if (codeVerifier) tokenParams.set('code_verifier', codeVerifier);
     const shortRes = await graphJson(`${graphBase}/oauth/access_token?${tokenParams.toString()}`);
 
-    const longParams = new URLSearchParams({
-      grant_type: 'fb_exchange_token',
-      client_id: cfg.appId,
-      client_secret: process.env.META_APP_SECRET,
-      fb_exchange_token: shortRes.access_token
-    });
-    const longRes = await graphJson(`${graphBase}/oauth/access_token?${longParams.toString()}`);
-    const userExpiresAt = longRes.expires_in && Number(longRes.expires_in) > 0
-      ? new Date(Date.now() + Number(longRes.expires_in) * 1000).toISOString()
+    let activeToken = shortRes.access_token;
+    let userExpiresAt = shortRes.expires_in && Number(shortRes.expires_in) > 0
+      ? new Date(Date.now() + Number(shortRes.expires_in) * 1000).toISOString()
       : null;
 
+    // Upgrade short-lived user token when supported; System User tokens from Business Login may not need/support fb_exchange_token
+    try {
+      const longParams = new URLSearchParams({
+        grant_type: 'fb_exchange_token',
+        client_id: cfg.appId,
+        client_secret: process.env.META_APP_SECRET,
+        fb_exchange_token: shortRes.access_token
+      });
+      const longRes = await graphJson(`${graphBase}/oauth/access_token?${longParams.toString()}`);
+      if (longRes.access_token) {
+        activeToken = longRes.access_token;
+        if (longRes.expires_in && Number(longRes.expires_in) > 0) {
+          userExpiresAt = new Date(Date.now() + Number(longRes.expires_in) * 1000).toISOString();
+        }
+      }
+    } catch {
+      // Keep activeToken from initial exchange if token is already a System User token
+    }
+
+    const userMeta = await inspectTokenMetadata(activeToken);
+    if (userMeta.expiresAt) userExpiresAt = userMeta.expiresAt;
+
     const accountsRes = await graphJson(
-      `${graphBase}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&access_token=${encodeURIComponent(longRes.access_token)}`
+      `${graphBase}/me/accounts?fields=id,name,access_token,category,tasks&access_token=${encodeURIComponent(activeToken)}`
     );
 
     const discovered = [];
     for (const page of accountsRes.data || []) {
+      const tasks = Array.isArray(page.tasks) ? page.tasks : [];
+      const canPublish = tasks.includes('CREATE_CONTENT');
+      const pageMeta = page.access_token
+        ? await inspectTokenMetadata(page.access_token)
+        : { expiresAt: null, scopes: [], isValid: false };
+
       discovered.push({
         platform: 'Facebook Pages',
         accountType: 'Facebook Page',
         externalAccountId: page.id,
         handle: page.name,
-        accessToken: page.access_token,
-        expiresAt: userExpiresAt,
-        scopes: FB_PAGE_SCOPES
+        category: page.category || '',
+        tasks,
+        canPublish,
+        accessToken: page.access_token || '',
+        expiresAt: pageMeta.expiresAt ?? userExpiresAt ?? null,
+        scopes: pageMeta.scopes.length ? pageMeta.scopes : (userMeta.scopes.length ? userMeta.scopes : FB_PAGE_SCOPES)
       });
-      if (page.instagram_business_account?.id) {
-        discovered.push({
-          platform: 'Instagram Business',
-          accountType: 'Instagram Professional (Page-Linked)',
-          externalAccountId: page.instagram_business_account.id,
-          handle: `@${page.instagram_business_account.username || page.instagram_business_account.id}`,
-          accessToken: page.access_token,
-          expiresAt: userExpiresAt,
-          scopes: FB_PAGE_SCOPES
-        });
-      }
     }
     return discovered;
   }
